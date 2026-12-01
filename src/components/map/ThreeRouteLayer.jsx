@@ -1,68 +1,77 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { journeyLegs, routeGroups } from '../../data/stages.js';
-import {
-  createCompletedRouteFeatureCollection,
-  createRouteFeatureCollection,
-  createRouteSegments,
-  findJourneyLeg,
-  sampleJourneyPath,
-} from '../../lib/routeGeometry.js';
+import { createRouteSegments, findJourneyLeg, getCompletedEdgeKeys, getLegEdgeKeys, sampleJourneyPath } from '../../lib/routeGeometry.js';
 
-const BASE_SOURCE = 'ramayana-route-base';
-const COMPLETE_SOURCE = 'ramayana-route-complete';
 const MAX_TRAIL_POINTS = 180;
 
-const routeLayers = [
-  {
-    id: 'ramayana-route-future-solid',
-    source: BASE_SOURCE,
-    filter: ['==', ['get', 'dashed'], false],
-    paint: { 'line-color': ['get', 'color'], 'line-width': 1.7, 'line-opacity': 0.28 },
-  },
-  {
-    id: 'ramayana-route-future-dashed',
-    source: BASE_SOURCE,
-    filter: ['==', ['get', 'dashed'], true],
-    paint: { 'line-color': ['get', 'color'], 'line-width': 1.65, 'line-opacity': 0.3, 'line-dasharray': [2.2, 1.8] },
-  },
-  {
-    id: 'ramayana-route-complete-glow',
-    source: COMPLETE_SOURCE,
-    paint: { 'line-color': ['get', 'color'], 'line-width': 7, 'line-opacity': 0.13, 'line-blur': 2.6 },
-  },
-  {
-    id: 'ramayana-route-complete-solid',
-    source: COMPLETE_SOURCE,
-    filter: ['==', ['get', 'dashed'], false],
-    paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-opacity': 0.96 },
-  },
-  {
-    id: 'ramayana-route-complete-dashed',
-    source: COMPLETE_SOURCE,
-    filter: ['==', ['get', 'dashed'], true],
-    paint: { 'line-color': ['get', 'color'], 'line-width': 2.2, 'line-opacity': 0.94, 'line-dasharray': [2.2, 1.8] },
-  },
-];
+function createRibbon(scene, segment, width, opacity, renderOrder) {
+  const pointCount = segment.coordinates.length;
+  const positions = new Float32Array(pointCount * 2 * 3);
+  const indices = new Uint32Array((pointCount - 1) * 6);
 
-function createGlowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
+  for (let index = 0; index < pointCount - 1; index += 1) {
+    const offset = index * 6;
+    const vertex = index * 2;
+    indices[offset] = vertex;
+    indices[offset + 1] = vertex + 1;
+    indices[offset + 2] = vertex + 2;
+    indices[offset + 3] = vertex + 1;
+    indices[offset + 4] = vertex + 3;
+    indices[offset + 5] = vertex + 2;
+  }
 
-  const gradient = context.createRadialGradient(64, 64, 1, 64, 64, 62);
-  gradient.addColorStop(0, 'rgba(255, 247, 223, 1)');
-  gradient.addColorStop(0.13, 'rgba(255, 205, 124, 0.92)');
-  gradient.addColorStop(0.36, 'rgba(221, 153, 73, 0.3)');
-  gradient.addColorStop(1, 'rgba(221, 153, 73, 0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(canvas);
+  const geometry = new THREE.BufferGeometry();
+  const attribute = new THREE.BufferAttribute(positions, 3);
+  attribute.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', attribute);
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+
+  const material = new THREE.MeshBasicMaterial({
+    color: segment.route.color,
+    transparent: true,
+    opacity,
+    side: THREE.DoubleSide,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = renderOrder;
+  scene.add(mesh);
+  return { geometry, attribute, material, mesh, width, segment };
 }
 
-function createDynamicTrail(scene, color, opacity) {
+function updateRibbon(ribbon, map) {
+  const { segment, width, attribute, geometry } = ribbon;
+  const positions = attribute.array;
+  const points = segment.coordinates.map((coordinate) => map.project(coordinate));
+
+  for (let index = 0; index < points.length; index += 1) {
+    const previous = points[Math.max(0, index - 1)];
+    const next = points[Math.min(points.length - 1, index + 1)];
+    const current = points[index];
+    const dx = next.x - previous.x;
+    const dy = next.y - previous.y;
+    const length = Math.max(0.0001, Math.hypot(dx, dy));
+    const normalX = (-dy / length) * width / 2;
+    const normalY = (dx / length) * width / 2;
+    const offset = index * 6;
+
+    positions[offset] = current.x + normalX;
+    positions[offset + 1] = current.y + normalY;
+    positions[offset + 2] = 0;
+    positions[offset + 3] = current.x - normalX;
+    positions[offset + 4] = current.y - normalY;
+    positions[offset + 5] = 0;
+  }
+
+  attribute.needsUpdate = true;
+  geometry.computeBoundingSphere();
+}
+
+function createDynamicTrail(scene, color, opacity, renderOrder) {
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(MAX_TRAIL_POINTS * 3);
   const attribute = new THREE.BufferAttribute(positions, 3);
@@ -74,59 +83,59 @@ function createDynamicTrail(scene, color, opacity) {
     color,
     transparent: true,
     opacity,
+    depthTest: false,
     depthWrite: false,
   });
   const line = new THREE.Line(geometry, material);
   line.frustumCulled = false;
+  line.renderOrder = renderOrder;
   scene.add(line);
   return { geometry, attribute, material, line };
 }
 
 function updateDynamicTrail(trail, coordinates, map) {
-  const attribute = trail.attribute;
-  const values = attribute.array;
+  const values = trail.attribute.array;
   const count = Math.min(coordinates.length, MAX_TRAIL_POINTS);
-
   for (let index = 0; index < count; index += 1) {
-    const projected = map.project(coordinates[index]);
+    const point = map.project(coordinates[index]);
     const offset = index * 3;
-    values[offset] = projected.x;
-    values[offset + 1] = projected.y;
-    values[offset + 2] = 0;
+    values[offset] = point.x;
+    values[offset + 1] = point.y;
+    values[offset + 2] = 3;
   }
-
-  attribute.needsUpdate = true;
+  trail.attribute.needsUpdate = true;
   trail.geometry.setDrawRange(0, count);
   trail.geometry.computeBoundingSphere();
   trail.line.visible = count > 1;
 }
 
-export function ThreeRouteLayer({
-  map,
-  locations,
-  activeIndex,
-  progress,
-  progressRef,
-  isPlaying,
-  reducedMotion,
-}) {
+function createGlowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+
+  const gradient = context.createRadialGradient(64, 64, 1, 64, 64, 62);
+  gradient.addColorStop(0, 'rgba(255, 249, 231, 1)');
+  gradient.addColorStop(0.14, 'rgba(255, 211, 143, 0.9)');
+  gradient.addColorStop(0.38, 'rgba(224, 158, 80, 0.28)');
+  gradient.addColorStop(1, 'rgba(224, 158, 80, 0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
+export function ThreeRouteLayer({ map, locations, activeIndex, progress, progressRef, isPlaying, reducedMotion }) {
   const latestRef = useRef({ activeIndex, progress, progressRef, isPlaying, reducedMotion });
   const requestRenderRef = useRef(null);
   latestRef.current = { activeIndex, progress, progressRef, isPlaying, reducedMotion };
-
   const segments = useMemo(() => createRouteSegments(locations, routeGroups), [locations]);
-  const baseRouteData = useMemo(() => createRouteFeatureCollection(segments), [segments]);
 
   useEffect(() => {
     if (!map) return undefined;
-
     const host = map.getContainer();
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    });
-
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = 'three-route-canvas';
@@ -138,37 +147,44 @@ export function ThreeRouteLayer({
     camera.position.set(0, 0, 200);
     camera.lookAt(0, 0, 0);
 
+    const ribbons = segments.map((segment) => ({
+      segment,
+      halo: createRibbon(scene, segment, 7.2, 0.18, 1),
+      core: createRibbon(scene, segment, 2.8, 0.78, 2),
+    }));
+
     const glowTexture = createGlowTexture();
     const glowMaterial = new THREE.SpriteMaterial({
       map: glowTexture || undefined,
       color: 0xf0b765,
       transparent: true,
       opacity: 0.82,
+      depthTest: false,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const glow = new THREE.Sprite(glowMaterial);
     glow.scale.set(42, 42, 1);
     glow.visible = false;
+    glow.renderOrder = 5;
     scene.add(glow);
 
-    const particleGeometry = new THREE.SphereGeometry(3.1, 18, 18);
+    const particleGeometry = new THREE.SphereGeometry(3.2, 18, 18);
     const particleMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffefcf,
-      transparent: true,
-      opacity: 1,
-      depthWrite: false,
+      color: 0xfff0d2, transparent: true, opacity: 1, depthTest: false, depthWrite: false,
     });
     const particle = new THREE.Mesh(particleGeometry, particleMaterial);
     particle.visible = false;
+    particle.renderOrder = 6;
     scene.add(particle);
 
-    const trailGlow = createDynamicTrail(scene, '#c58a4d', 0.24);
-    const trailCore = createDynamicTrail(scene, '#ffdc9e', 0.98);
+    const trailGlow = createDynamicTrail(scene, '#d49b55', 0.3, 3);
+    const trailCore = createDynamicTrail(scene, '#ffe0a9', 0.94, 4);
 
     let rafId = 0;
     let disposed = false;
-    let lastCompleteIndex = -1;
+    let projectionDirty = true;
+    let lastStyledIndex = -1;
 
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -180,54 +196,32 @@ export function ThreeRouteLayer({
       camera.top = 0;
       camera.bottom = height;
       camera.updateProjectionMatrix();
+      projectionDirty = true;
     };
 
-    const installRouteLayers = () => {
-      if (!map.isStyleLoaded()) return;
-
-      try {
-        if (!map.getSource(BASE_SOURCE)) {
-          map.addSource(BASE_SOURCE, { type: 'geojson', data: baseRouteData });
-        } else {
-          map.getSource(BASE_SOURCE).setData(baseRouteData);
-        }
-
-        if (!map.getSource(COMPLETE_SOURCE)) {
-          map.addSource(COMPLETE_SOURCE, {
-            type: 'geojson',
-            data: createCompletedRouteFeatureCollection(segments, journeyLegs, latestRef.current.activeIndex),
-          });
-        }
-
-        routeLayers.forEach((definition) => {
-          if (!map.getLayer(definition.id)) {
-            const layer = {
-              id: definition.id,
-              type: 'line',
-              source: definition.source,
-              layout: { 'line-cap': 'round', 'line-join': 'round' },
-              paint: definition.paint,
-            };
-            if (definition.filter) layer.filter = definition.filter;
-            map.addLayer(layer);
-          }
-        });
-
-        lastCompleteIndex = latestRef.current.activeIndex;
-      } catch (error) {
-        console.warn('The journey path could not be added to the map.', error);
-      }
+    const updateRouteGeometry = () => {
+      if (!projectionDirty) return;
+      ribbons.forEach(({ halo, core }) => {
+        updateRibbon(halo, map);
+        updateRibbon(core, map);
+      });
+      projectionDirty = false;
     };
 
-    const updateCompletedPath = () => {
-      const source = map.getSource(COMPLETE_SOURCE);
-      if (!source || !source.setData) return;
+    const updateRouteAppearance = () => {
+      const state = latestRef.current;
+      const completed = getCompletedEdgeKeys(journeyLegs, state.activeIndex, locations);
+      const activeLeg = findJourneyLeg(journeyLegs, state.activeIndex);
+      const active = getLegEdgeKeys(activeLeg, locations);
 
-      const index = latestRef.current.activeIndex;
-      if (index === lastCompleteIndex) return;
-
-      source.setData(createCompletedRouteFeatureCollection(segments, journeyLegs, index));
-      lastCompleteIndex = index;
+      ribbons.forEach(({ segment, halo, core }) => {
+        const isComplete = completed.has(segment.coordinateEdgeKey);
+        const isActive = active.has(segment.coordinateEdgeKey);
+        halo.material.opacity = isComplete ? 0.25 : isActive ? 0.23 : 0.16;
+        core.material.opacity = isComplete ? 0.98 : isActive ? 0.96 : 0.76;
+        core.material.color.set(isActive ? '#efbd73' : segment.route.color);
+      });
+      lastStyledIndex = state.activeIndex;
     };
 
     const drawParticle = (time = 0) => {
@@ -244,50 +238,48 @@ export function ThreeRouteLayer({
         return;
       }
 
-      const amount = state.reducedMotion ? (state.isPlaying ? 1 : liveProgress) : liveProgress;
-      const coordinates = sampleJourneyPath(locations, leg.waypointIds, amount, 28);
+      const amount = state.reducedMotion ? (liveProgress >= 1 ? 1 : 0) : liveProgress;
+      const coordinates = sampleJourneyPath(locations, leg.waypointIds, amount, 40);
       if (!coordinates.length) return;
 
       const head = map.project(coordinates[coordinates.length - 1]);
-      particle.position.set(head.x, head.y, 5);
-      glow.position.set(head.x, head.y, 2);
-      glow.scale.setScalar(state.reducedMotion ? 30 : 38 + Math.sin(time * 0.006) * 3);
-      glowMaterial.opacity = state.reducedMotion ? 0.45 : 0.76 + Math.sin(time * 0.006) * 0.08;
+      particle.position.set(head.x, head.y, 7);
+      glow.position.set(head.x, head.y, 5);
+      const pulse = state.reducedMotion ? 1 : 1 + Math.sin(time * 0.004) * 0.055;
+      glow.scale.setScalar(state.reducedMotion ? 31 : 37 * pulse);
+      glowMaterial.opacity = state.reducedMotion ? 0.42 : 0.72 + (pulse - 1) * 0.75;
 
       trailGlow.material.color.set(leg.color);
       trailCore.material.color.set(leg.color);
       updateDynamicTrail(trailGlow, coordinates, map);
       updateDynamicTrail(trailCore, coordinates, map);
-
       particle.visible = true;
       glow.visible = !state.reducedMotion;
     };
 
     const render = (time = 0) => {
       rafId = 0;
-      if (disposed) return;
-
+      if (disposed || document.visibilityState === 'hidden') return;
+      updateRouteGeometry();
+      if (lastStyledIndex !== latestRef.current.activeIndex) updateRouteAppearance();
       drawParticle(time);
       renderer.render(scene, camera);
-
       if (latestRef.current.isPlaying && !latestRef.current.reducedMotion) {
         rafId = window.requestAnimationFrame(render);
       }
     };
 
     const requestRender = () => {
-      if (disposed || rafId) return;
+      if (disposed || rafId || document.visibilityState === 'hidden') return;
       rafId = window.requestAnimationFrame(render);
     };
-
-    const onStyleLoad = () => {
-      lastCompleteIndex = -1;
-      installRouteLayers();
-      updateCompletedPath();
+    const onMapMove = () => {
+      projectionDirty = true;
       requestRender();
     };
-    const onMapMove = () => requestRender();
-
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') requestRender();
+    };
     const observer = new ResizeObserver(() => {
       resize();
       requestRender();
@@ -295,31 +287,25 @@ export function ThreeRouteLayer({
 
     resize();
     observer.observe(host);
-    map.on('style.load', onStyleLoad);
     map.on('move', onMapMove);
-
-    installRouteLayers();
-    updateCompletedPath();
-    requestRender();
+    document.addEventListener('visibilitychange', onVisibilityChange);
     requestRenderRef.current = requestRender;
+    updateRouteAppearance();
+    requestRender();
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      map.off('style.load', onStyleLoad);
       map.off('move', onMapMove);
-
-      try {
-        [...routeLayers].reverse().forEach(({ id }) => {
-          if (map.getLayer(id)) map.removeLayer(id);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      ribbons.forEach(({ halo, core }) => {
+        [halo, core].forEach((ribbon) => {
+          scene.remove(ribbon.mesh);
+          ribbon.geometry.dispose();
+          ribbon.material.dispose();
         });
-        if (map.getSource(COMPLETE_SOURCE)) map.removeSource(COMPLETE_SOURCE);
-        if (map.getSource(BASE_SOURCE)) map.removeSource(BASE_SOURCE);
-      } catch {
-        // The map style can already be disposing during React unmount.
-      }
-
+      });
       trailGlow.geometry.dispose();
       trailGlow.material.dispose();
       trailCore.geometry.dispose();
@@ -332,16 +318,12 @@ export function ThreeRouteLayer({
       renderer.domElement.remove();
       requestRenderRef.current = null;
     };
-  }, [map, locations, segments, baseRouteData]);
+  }, [map, locations, segments]);
 
   useEffect(() => {
     if (!map) return;
-    const source = map.getSource(COMPLETE_SOURCE);
-    if (source?.setData) {
-      source.setData(createCompletedRouteFeatureCollection(segments, journeyLegs, activeIndex));
-    }
     requestRenderRef.current?.();
-  }, [activeIndex, map, segments]);
+  }, [activeIndex, map]);
 
   useEffect(() => {
     requestRenderRef.current?.();

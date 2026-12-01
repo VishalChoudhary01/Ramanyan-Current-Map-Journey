@@ -390,3 +390,108 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 0;
   border-top: 2px dashed #78a39a;
 }
+
+
+/* Named map markers: pair every epic location with a present-day map reference. */
+.atlas-marker {
+  width: 26px;
+  height: 28px;
+  overflow: visible;
+}
+.atlas-marker__label {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 19px;
+  display: none;
+  min-width: 126px;
+  max-width: 190px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 82%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface-raised) 96%, transparent);
+  color: var(--ink-strong);
+  text-align: left;
+  box-shadow: 0 3px 12px rgba(20, 27, 21, .16);
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.atlas-marker.has-label .atlas-marker__label {
+  display: flex;
+  opacity: 1;
+  transform: translateY(-50%);
+}
+.atlas-marker__label strong {
+  overflow: hidden;
+  color: var(--ink-strong);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+.atlas-marker__label small {
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+}
+.atlas-marker.is-active .atlas-marker__label {
+  border-color: color-mix(in srgb, var(--saffron) 65%, var(--line));
+  box-shadow: 0 5px 17px rgba(27, 35, 26, .2);
+}
+.atlas-marker--cluster .atlas-marker__label {
+  min-width: 145px;
+}
+.active-location-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--saffron) 38%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--saffron) 10%, var(--surface-raised));
+  color: var(--saffron);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.active-location-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--saffron);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--saffron) 17%, transparent);
+}
+.present-day-title {
+  margin-top: 5px;
+  color: var(--saffron);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.location-identification {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.45;
+}
+.location-region { margin-top: 7px; }
+.location-title { overflow-wrap: anywhere; }
+.list-copy small + small { margin-top: 1px; }
+.location-list-item.selected .list-copy strong { color: var(--ink-strong); }
+.location-list-item.selected .list-copy small:first-of-type {
+  color: var(--saffron);
+  font-weight: 650;
+}
+.three-route-canvas {
+  z-index: var(--z-route);
+  pointer-events: none;
+}
