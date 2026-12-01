@@ -76,6 +76,13 @@ export function App() {
     playback.isPlaying,
   ]);
 
+  // Audio progress drives both the journey dock and the existing route animation.
+  useEffect(() => {
+    if (!autoNarrate || narration.mode !== 'auto') return;
+    playback.progressRef.current = narration.progress;
+    playback.setProgress(narration.progress);
+  }, [autoNarrate, narration.mode, narration.progress, playback.progressRef, playback.setProgress]);
+
   // A journey pause pauses the same audio element and preserves its timestamp.
   useEffect(() => {
     if (!autoNarrate || narration.mode !== 'auto') return;
@@ -96,8 +103,8 @@ export function App() {
 
   const setAutomaticNarration = useCallback((enabled) => {
     const nextEnabled = Boolean(enabled);
+    if (!nextEnabled || narration.mode === 'manual') narration.stop();
     if (!nextEnabled) {
-      narration.stop();
       playback.progressRef.current = 0;
       playback.setProgress(0);
     }
@@ -125,6 +132,7 @@ export function App() {
       playback.setIsPlaying(false);
       return;
     }
+    if (narration.mode === 'manual') narration.stop();
     if (playback.activeIndex >= displayLocations.length - 1) {
       if (autoNarrate) {
         playback.navigate(0, { manual: false, fly: true });
