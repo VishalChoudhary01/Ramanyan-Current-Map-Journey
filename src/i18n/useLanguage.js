@@ -34,11 +34,25 @@ export function useLanguage() {
   return { language, setLanguage, t };
 }
 
+const simpleEnglishStatus = {
+  'Traditional identification': 'Traditionally linked to this place',
+  'Approximate region': 'Approximate area',
+  'Disputed / broad identification': 'The exact place is uncertain',
+  'Traditional identification / uncertain site': 'Traditional link; exact place is uncertain',
+  'Disputed identification': 'The exact place is uncertain',
+  'Traditional / debated identification': 'Traditional link; exact place is debated',
+  'Traditional association': 'Traditionally linked to this place',
+  'Geographical feature; epic association is traditional': 'Real geographical feature; its Ramayana link comes from tradition',
+  'Unresolved identification': 'The exact place is not known',
+  'Epic aerial route — schematic': 'Story route shown approximately',
+};
+
 export function localizeLocation(location, language) {
   const translation = language === 'hi' ? hindiLocations[location.id] : null;
   return {
     ...location,
     ...(translation || {}),
+    status: translation?.status || simpleEnglishStatus[location.status] || location.status,
     originalName: location.name,
     originalRegion: location.region,
     markerActiveLabel: language === 'hi' ? 'वर्तमान स्थान' : 'CURRENT PLACE',
