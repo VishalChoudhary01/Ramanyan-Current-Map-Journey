@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { LngLatBounds } from 'maplibre-gl';
 import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain, } from 'lucide-react';
 import { locations } from './data/locations.js';
+import { chapters } from './data/stages.js';
 import { useJourneyPlayback } from './hooks/useJourneyPlayback.js';
 import { useTheme } from './hooks/useTheme.js';
 import { InteractiveMap } from './components/map/InteractiveMap.jsx';
@@ -67,7 +68,7 @@ export function App() {
             <span className="brand-emblem">ॐ</span>
             <span className="brand-copy"><strong>Ramayana</strong><small>THE SACRED JOURNEY · INTERACTIVE ATLAS</small></span>
           </a>
-          <div className="topbar-center"><span className="live-dot" /> A geographical story across time</div>
+          <div className="topbar-center"><span className="live-dot" /> A geographical story across generations</div>
           <div className="topbar-actions">
             <button type="button" className="header-action header-action--quiet" onClick={() => setLocationsOpen(true)}><List size={15} /><span>Locations</span></button>
             <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
@@ -89,7 +90,7 @@ export function App() {
             isPlaying={playback.isPlaying}
           />
 
-          <div className="map-intro-card"><span className="intro-ornament">✳</span><div><span className="eyebrow">AN EPIC IN MOTION</span><strong>From Ayodhya to Lanka<br />and home again.</strong><small>30 locations · 8 chapters</small></div></div>
+          <div className="map-intro-card"><span className="intro-ornament">✳</span><div><span className="eyebrow">AN EPIC IN MOTION</span><strong>From Ayodhya to Lanka<br />and into the next generation.</strong><small>{locations.length} locations · {chapters.length} chapters</small></div></div>
 
           <div className="map-tools" aria-label="Map controls">
             <button type="button" onClick={() => zoom(1)} title="Zoom in" aria-label="Zoom in"><ZoomIn size={17} /></button>
@@ -102,7 +103,7 @@ export function App() {
             <button type="button" onClick={resetView} title="Reset view" aria-label="Reset view"><Compass size={17} /></button>
           </div>
 
-          <div className="map-legend"><span className="legend-label">THE JOURNEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Main journey</span><span><i className="legend-dashed" /> Hanuman's journey</span><span><i className="legend-return" /> Return home</span></div>
+          <div className="map-legend"><span className="legend-label">THE JOURNEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Main journey</span><span><i className="legend-dashed" /> Hanuman's journey</span><span><i className="legend-return" /> Return home</span><span><i className="legend-sita" /> Sita's exile</span><span><i className="legend-legacy" /> Lava and Kusha</span></div>
 
           <LocationPanel
             location={activeLocation}
@@ -125,13 +126,14 @@ export function App() {
             speed={playback.speed}
             onSpeedChange={playback.setSpeed}
             onOpenSettings={() => setSettingsOpen(true)}
+            totalLocations={locations.length}
           />
 
           <div className="bottom-note"><span>TRADITION · GEOGRAPHY · STORY</span><span>Explore at your own pace</span></div>
         </main>
 
         <AnimatePresence>
-          {playback.activeIndex === locations.length - 1 && !playback.isPlaying && playback.navigationRequest > 0 && <motion.div className="completion-toast" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><span>✦</span><div><strong>The journey returns home.</strong><small>Explore any chapter again or restart the guided route.</small></div><button type="button" onClick={playback.start}>Replay</button></motion.div>}
+          {playback.activeIndex === locations.length - 1 && !playback.isPlaying && playback.navigationRequest > 0 && <motion.div className="completion-toast" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><span>✦</span><div><strong>The story continues through Lava and Kusha.</strong><small>Explore any chapter again or restart the full journey.</small></div><button type="button" onClick={playback.start}>Replay</button></motion.div>}
         </AnimatePresence>
 
         <AllLocationsDialog open={locationsOpen} locations={locations} activeIndex={playback.activeIndex} onClose={() => setLocationsOpen(false)} onSelect={(index) => handleSelect(index)} />

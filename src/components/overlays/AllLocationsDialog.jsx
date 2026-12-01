@@ -25,7 +25,7 @@ export function AllLocationsDialog({ open, locations, activeIndex, onClose, onSe
               <div>
                 <span className="eyebrow">EXPLORE THE ATLAS</span>
                 <h2 id="locations-dialog-title">All journey locations</h2>
-                <p>Thirty story moments, with their present-day map references.</p>
+                <p>{locations.length} story moments, with their present-day map references.</p>
               </div>
               <button type="button" className="icon-button" onClick={onClose} aria-label="Close locations"><X size={18} /></button>
             </header>
