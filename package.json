@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "narration:export": "node scripts/narration/export-scripts.mjs",
-    "narration:generate": "python scripts/narration/generate_narration.py --language all"
+    "narration:generate": "python scripts/narration/generate_narration.py --language all",
+    "test:narration": "node --test src/data/narration.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
