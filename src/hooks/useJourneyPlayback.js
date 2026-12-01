@@ -110,6 +110,7 @@ export function useJourneyPlayback({ initialStopDuration = 4200, holdPlayback = 
     setStopDuration,
     duration,
     progress,
+    setProgress,
     progressRef,
     navigationRequest,
     navigate,
