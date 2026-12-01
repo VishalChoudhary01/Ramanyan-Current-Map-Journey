@@ -1,0 +1,102 @@
+:root[data-language="hi"] {
+  --font-sans: "Noto Sans Devanagari", "Nirmala UI", Mangal, "Arial Unicode MS", sans-serif;
+}
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 3px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 6px;
+  background: rgba(255,255,255,.06);
+}
+.language-switcher button {
+  min-width: 34px;
+  min-height: 27px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #d8ded5;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.language-switcher button[aria-pressed="true"] {
+  background: #d8b77d;
+  color: #243126;
+}
+.location-story-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 14px 0 2px;
+}
+.story-listen-button, .story-auto-button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.story-listen-button { border-color: var(--forest); background: var(--forest); color: #fff8e9; }
+:root[data-theme="dark"] .story-listen-button { border-color: #d8b77d; background: #d8b77d; color: #1d2c23; }
+.story-listen-button:hover, .story-auto-button:hover { border-color: var(--saffron); }
+.story-listen-button:active, .story-auto-button:active { transform: translateY(1px); }
+.story-auto-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--teal) 55%, var(--line));
+  background: color-mix(in srgb, var(--teal) 12%, var(--surface));
+  color: var(--ink-strong);
+}
+.story-listen-button:disabled, .story-auto-button:disabled { opacity: .55; cursor: not-allowed; }
+.story-voice-note { width: 100%; color: var(--muted); font-size: 8px; line-height: 1.55; }
+.story-voice-note.is-error { color: #b45c4d; }
+:root[data-theme="dark"] .story-voice-note.is-error { color: #e39b8e; }
+.story-context { margin-top: 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-soft); }
+.story-context summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 11px; color: var(--ink); font-size: 9px; font-weight: 700; cursor: pointer; list-style: none;
+}
+.story-context summary::-webkit-details-marker { display: none; }
+.story-context summary::after { content: "+"; color: var(--saffron); font-size: 14px; line-height: 1; }
+.story-context[open] summary::after { content: "−"; }
+.story-context-body { padding: 0 11px 11px; color: var(--muted); font-size: 9px; line-height: 1.7; }
+.story-context-body p { margin: 0; }
+.story-context-body .source-references { margin-top: 11px; padding-top: 9px; }
+.story-context-body .content-heading { margin: 0 0 4px; font-size: 8px; }
+.story-context-body .source-references a { font-size: 8px; }
+:root[data-language="hi"] .location-title { font-family: var(--font-sans); font-weight: 750; line-height: 1.28; letter-spacing: 0; }
+:root[data-language="hi"] .location-description,
+:root[data-language="hi"] .event-list li,
+:root[data-language="hi"] .story-context-body { line-height: 1.9; overflow-wrap: anywhere; }
+:root[data-language="hi"] .present-day-title,
+:root[data-language="hi"] .location-region,
+:root[data-language="hi"] .location-identification { line-height: 1.75; overflow-wrap: anywhere; }
+:root[data-language="hi"] .stage-name,
+:root[data-language="hi"] .stage-count { letter-spacing: 0; line-height: 1.55; }
+:root[data-language="hi"] .dock-kicker,
+:root[data-language="hi"] .eyebrow,
+:root[data-language="hi"] .brand-copy small,
+:root[data-language="hi"] .legend-label { letter-spacing: 0; }
+:root[data-language="hi"] .brand-copy small { font-size: 8px; }
+:root[data-language="hi"] .atlas-marker.is-active .atlas-marker__label::before { content: attr(data-active-label); letter-spacing: 0; }
+.map-intro-card strong, .map-intro-card small { overflow-wrap: anywhere; }
+:root[data-language="hi"] .map-intro-card strong { line-height: 1.45; letter-spacing: 0; }
+@media (max-width: 700px) {
+  .language-switcher { min-height: 32px; padding: 2px; }
+  .language-switcher button { min-width: 30px; min-height: 26px; padding: 0 5px; font-size: 8px; }
+  .story-listen-button, .story-auto-button { min-height: 32px; padding: 0 9px; font-size: 8px; }
+}

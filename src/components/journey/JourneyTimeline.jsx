@@ -1,17 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { chapters } from '../../data/stages.js';
 
 export function JourneyTimeline({
+  chapters,
   activeIndex,
   onSelectChapter,
   isPlaying,
-  duration,
   progress,
   onTogglePlayback,
   speed,
   onOpenSettings,
   totalLocations,
+  t,
 }) {
   const activeChapter = chapters.find((chapter) => (
     activeIndex >= chapter.start && activeIndex <= chapter.end
@@ -30,17 +30,17 @@ export function JourneyTimeline({
     <div className="journey-dock">
       <div className="dock-topline">
         <div className="dock-title-wrap">
-          <span className="dock-kicker">THE SACRED JOURNEY</span>
-          <strong>Follow the story, one chapter at a time</strong>
+          <span className="dock-kicker">{t('timelineEyebrow')}</span>
+          <strong>{t('timelineTitle')}</strong>
         </div>
         <div className="dock-meta">
-          <span>{String(activeIndex + 1).padStart(2, '0')} <i>/ {totalLocations} locations</i></span>
+          <span>{String(activeIndex + 1).padStart(2, '0')} <i>/ {totalLocations} {t('places').toLowerCase()}</i></span>
           <span className="dock-divider" />
           {activeChapter.shortTitle}
         </div>
       </div>
 
-      <div className="stage-track" style={{ "--chapter-count": chapters.length }} role="group" aria-label="Journey chapters">
+      <div className="stage-track" style={{ "--chapter-count": chapters.length }} role="group" aria-label={t('timelineTitle')}>
         <div className="track-rail">
           <motion.div
             className="track-progress"
@@ -60,10 +60,11 @@ export function JourneyTimeline({
               className={'stage-stop' + (active ? ' is-active' : '') + (complete ? ' is-complete' : '')}
               onClick={() => onSelectChapter(chapter.start)}
               aria-current={active ? 'step' : undefined}
+              aria-label={chapter.title}
             >
               <span className="stage-node"><span /></span>
               <span className="stage-name">{chapter.shortTitle}</span>
-              <span className="stage-count">{chapter.end - chapter.start + 1} locations</span>
+              <span className="stage-count">{chapter.end - chapter.start + 1} {t('places').toLowerCase()}</span>
             </button>
           );
         })}
@@ -74,16 +75,16 @@ export function JourneyTimeline({
           className="dock-play"
           type="button"
           onClick={onTogglePlayback}
-          aria-label={isPlaying ? 'Pause guided journey' : 'Play guided journey'}
+          aria-label={isPlaying ? t('pauseJourney') : t('playJourney')}
         >
           <span className="play-symbol">{isPlaying ? 'Ⅱ' : '▶'}</span>
-          {isPlaying ? 'Pause journey' : 'Play journey'}
+          {isPlaying ? t('pauseJourneyShort') : t('playJourney')}
         </button>
-        <div className="playback-track" aria-label="Journey progress">
+        <div className="playback-track" aria-label={t('journeyProgress')}>
           <span style={{ transform: 'scaleX(' + (isPlaying || progress > 0 ? progress : 0) + ')' }} />
         </div>
-        <button className="speed-button" type="button" onClick={onOpenSettings} title="Journey settings">
-          {speed.toFixed(speed % 1 ? 2 : 0)}× <span>·</span> Settings
+        <button className="speed-button" type="button" onClick={onOpenSettings} title={t('settings')}>
+          {speed.toFixed(speed % 1 ? 2 : 0)}× <span>·</span> {t('settings')}
         </button>
       </div>
     </div>

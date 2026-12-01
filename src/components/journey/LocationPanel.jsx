@@ -1,10 +1,24 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MapPin, Sparkles } from 'lucide-react';
-import { chapters } from '../../data/stages.js';
-import { getPresentDayName } from '../../data/locationLabels.js';
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MapPin, Pause, Play, Sparkles, Volume2 } from 'lucide-react';
 
-export function LocationPanel({ location, index, total, onPrevious, onNext, expanded, onToggle, onOpenAll }) {
-  const chapter = chapters[location.stage];
+export function LocationPanel({
+  location,
+  chapter,
+  index,
+  total,
+  onPrevious,
+  onNext,
+  expanded,
+  onToggle,
+  onOpenAll,
+  t,
+  narration,
+}) {
+  const listenLabel = narration.speaking
+    ? t('pauseAudio')
+    : narration.paused
+      ? t('resumeAudio')
+      : t('listen');
 
   return (
     <motion.aside
@@ -12,26 +26,26 @@ export function LocationPanel({ location, index, total, onPrevious, onNext, expa
       initial={{ opacity: 0, x: 22 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-      aria-label="Selected journey location"
+      aria-label={t('ariaLocationPanel')}
     >
-      <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? 'Collapse location details' : 'Expand location details'}>
+      <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
         <span /><ChevronDown size={15} />
       </button>
 
       <div className="panel-head">
         <div className="eyebrow-row">
-          <span className="eyebrow">Journey moment {String(index + 1).padStart(2, '0')}</span>
-          <span className="active-location-badge"><i /> Active location</span>
+          <span className="eyebrow">{t('journeyMoment')} {String(index + 1).padStart(2, '0')}</span>
+          <span className="active-location-badge"><i /> {t('currentPlace')}</span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={location.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
             <h1 className="location-title">{location.name}</h1>
-            <div className="present-day-title">({getPresentDayName(location)})</div>
+            <div className="present-day-title">{location.presentDayName}</div>
             <div className="location-region"><MapPin size={13} /> {location.region}</div>
           </motion.div>
         </AnimatePresence>
         <div className="panel-tags">
-          <span className="stage-tag">Chapter {String(location.stage + 1).padStart(2, '0')} · {chapter.title}</span>
+          <span className="stage-tag">{t('chapter')} {String(location.stage + 1).padStart(2, '0')} · {chapter.title}</span>
           <span className="kanda-tag">{location.kanda}</span>
         </div>
         <div className="location-identification">{location.status}</div>
@@ -39,32 +53,59 @@ export function LocationPanel({ location, index, total, onPrevious, onNext, expa
 
       <div className="panel-scroll" key={location.id}>
         <p className="location-description">{location.desc}</p>
-        <div className="detail-cards">
-          <div className="detail-card"><span>Journey position</span><strong>{String(index + 1).padStart(2, '0')} <i>/ {total}</i></strong></div>
-          <div className="detail-card"><span>Ramayana Kanda</span><strong>{location.kanda}</strong></div>
-        </div>
-        <div className="content-heading"><Sparkles size={13} /> Key moments</div>
-        <ul className="event-list">{location.events.map((event) => <li key={event}>{event}</li>)}</ul>
-        <div className="content-heading geography-heading">About this location</div>
-        <p className="confidence-note">{location.confidence}</p>
-        {location.sources?.length > 0 && (
-          <div className="source-references">
-            <div className="content-heading">Textual and geographical references</div>
-            {location.sources.map((source) => (
-              <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
-                <span>{source.label}</span>
-                <ExternalLink size={11} />
-              </a>
-            ))}
+
+        <div className="location-story-actions">
+          <button
+            type="button"
+            className="story-listen-button"
+            onClick={narration.togglePlayback}
+            aria-label={listenLabel}
+            disabled={!narration.supported}
+          >
+            {narration.speaking ? <Pause size={14} /> : narration.paused ? <Play size={14} /> : <Volume2 size={15} />}
+            {listenLabel}
+          </button>
+          <button
+            type="button"
+            className="story-auto-button"
+            onClick={narration.toggleAutoNarrate}
+            aria-pressed={narration.autoNarrate}
+          >
+            <Volume2 size={14} />
+            {narration.autoNarrate ? t('narrationOn') : t('narrationOff')}
+          </button>
+          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role={narration.error ? 'status' : undefined}>
+            {narration.error || (narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('narrationReady'))}
           </div>
-        )}
+        </div>
+
+        <div className="content-heading"><Sparkles size={13} /> {t('keyMoments')}</div>
+        <ul className="event-list">{location.events.map((event) => <li key={event}>{event}</li>)}</ul>
+
+        <details className="story-context">
+          <summary>{t('whyLocation')}</summary>
+          <div className="story-context-body">
+            <p>{location.confidence}</p>
+            {location.sources?.length > 0 && (
+              <div className="source-references">
+                <div className="content-heading">{t('sources')}</div>
+                {location.sources.map((source) => (
+                  <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
+                    <span>{source.label}</span>
+                    <ExternalLink size={11} />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
       </div>
 
       <div className="panel-footer">
-        <button className="text-action" type="button" onClick={onOpenAll}>All locations <span>↗</span></button>
+        <button className="text-action" type="button" onClick={onOpenAll}>{t('allPlaces')} <span>↗</span></button>
         <div className="panel-navigation">
-          <button type="button" className="nav-square" onClick={onPrevious} disabled={index === 0} aria-label="Previous location"><ChevronLeft size={17} /></button>
-          <button type="button" className="nav-square nav-square--next" onClick={onNext} disabled={index === total - 1} aria-label="Next location"><ChevronRight size={17} /></button>
+          <button type="button" className="nav-square" onClick={onPrevious} disabled={index === 0} aria-label={t('previousLocation')}><ChevronLeft size={17} /></button>
+          <button type="button" className="nav-square nav-square--next" onClick={onNext} disabled={index === total - 1} aria-label={t('nextLocation')}><ChevronRight size={17} /></button>
         </div>
       </div>
     </motion.aside>
