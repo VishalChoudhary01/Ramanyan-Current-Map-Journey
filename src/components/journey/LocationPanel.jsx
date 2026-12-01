@@ -14,11 +14,19 @@ export function LocationPanel({
   t,
   narration,
 }) {
-  const listenLabel = narration.speaking
-    ? t('pauseAudio')
+  const listenLabel = !narration.generatedAudio
+    ? t('narrationPreparing')
+    : narration.speaking
+      ? t('pauseAudio')
+      : narration.paused
+        ? t('resumeAudio')
+        : t('listen');
+  const listenDisabled = !narration.generatedAudio && !narration.speaking && !narration.paused;
+  const listenIcon = narration.speaking
+    ? <Pause size={14} />
     : narration.paused
-      ? t('resumeAudio')
-      : t('listen');
+      ? <Play size={14} />
+      : <Volume2 size={15} />;
 
   return (
     <motion.aside
@@ -28,9 +36,21 @@ export function LocationPanel({
       transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
       aria-label={t('ariaLocationPanel')}
     >
-      <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
-        <span /><ChevronDown size={15} />
-      </button>
+      <div className="panel-mobile-bar">
+        <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
+          <span /><ChevronDown size={15} />
+        </button>
+        <button
+          type="button"
+          className="panel-mobile-listen"
+          onClick={narration.togglePlayback}
+          aria-label={listenLabel}
+          disabled={listenDisabled}
+        >
+          {listenIcon}
+          {listenLabel}
+        </button>
+      </div>
 
       <div className="panel-head">
         <div className="eyebrow-row">
@@ -60,24 +80,21 @@ export function LocationPanel({
             className="story-listen-button"
             onClick={narration.togglePlayback}
             aria-label={listenLabel}
-            disabled={!narration.supported}
+            disabled={listenDisabled}
           >
-            {narration.speaking ? <Pause size={14} /> : narration.paused ? <Play size={14} /> : <Volume2 size={15} />}
+            {listenIcon}
             {listenLabel}
           </button>
-          <button
-            type="button"
-            className="story-auto-button"
-            onClick={narration.toggleAutoNarrate}
-            aria-pressed={narration.autoNarrate}
-          >
-            <Volume2 size={14} />
-            {narration.autoNarrate ? t('narrationOn') : t('narrationOff')}
-          </button>
-          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role={narration.error ? 'status' : undefined}>
-            {narration.error || (narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('narrationReady'))}
+          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
+            {narration.error || (narration.generatedAudio ? t('recordedNarrationReady') : t('naturalNarrationPending'))}
           </div>
+          {narration.source === 'generated' && <small className="narration-credit">{t('narrationCredit')}</small>}
         </div>
+
+        <details className="narration-transcript">
+          <summary>{t('narrationTranscript')}</summary>
+          <p>{narration.script}</p>
+        </details>
 
         <div className="content-heading"><Sparkles size={13} /> {t('keyMoments')}</div>
         <ul className="event-list">{location.events.map((event) => <li key={event}>{event}</li>)}</ul>

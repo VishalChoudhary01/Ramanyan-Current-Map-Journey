@@ -745,3 +745,189 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .source-references a svg {
   flex: 0 0 auto;
 }
+
+
+/* Complete story narration and transcript controls */
+.narration-transcript {
+  margin: 12px 0 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.narration-transcript summary {
+  padding: 10px 0;
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.narration-transcript p {
+  max-height: 190px;
+  overflow: auto;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.75;
+  white-space: pre-line;
+  scrollbar-width: thin;
+}
+.story-auto-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--saffron) 62%, var(--line));
+  background: color-mix(in srgb, var(--saffron) 12%, var(--surface-raised));
+  color: var(--ink-strong);
+}
+.setting-row--volume input[type="range"] {
+  accent-color: var(--saffron);
+}
+
+
+
+/* Natural narration controls */
+.location-story-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 15px;
+}
+.story-listen-button {
+  min-height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid var(--forest);
+  border-radius: 5px;
+  background: var(--forest);
+  color: #fff8e9;
+  font-size: 10px;
+  font-weight: 750;
+  transition: opacity .18s ease, transform .18s ease, background .18s ease;
+}
+:root[data-theme="dark"] .story-listen-button {
+  border-color: #d8b77d;
+  background: #d8b77d;
+  color: #1d2c23;
+}
+.story-listen-button:not(:disabled):hover { opacity: .9; }
+.story-listen-button:not(:disabled):active { transform: translateY(1px); }
+.story-listen-button:disabled {
+  cursor: not-allowed;
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.story-voice-note {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.55;
+}
+.story-voice-note.is-error { color: #b75d4b; }
+:root[data-theme="dark"] .story-voice-note.is-error { color: #e19a86; }
+.narration-credit {
+  display: block;
+  color: var(--muted-soft);
+  font-size: 7px;
+  line-height: 1.45;
+}
+.setting-row--narration { align-items: center; }
+.setting-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+.setting-switch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--saffron);
+}
+
+
+/* Keep narration reachable while the mobile location panel is collapsed. */
+.panel-mobile-bar {
+  display: none;
+}
+.panel-mobile-listen {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .panel-mobile-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 27px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-raised);
+    flex: 0 0 27px;
+  }
+  .panel-mobile-handle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 34px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-soft);
+  }
+  .panel-mobile-handle span {
+    width: 30px;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--line-strong);
+  }
+  .panel-mobile-handle svg {
+    position: absolute;
+    right: 2px;
+    transition: transform .25s ease;
+  }
+  .location-panel.is-expanded .panel-mobile-handle svg {
+    transform: rotate(180deg);
+  }
+  .panel-mobile-listen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    min-height: 25px;
+    max-width: 145px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid var(--forest);
+    border-radius: 5px;
+    background: var(--forest);
+    color: #fff8e9;
+    font-size: 8px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root[data-theme="dark"] .panel-mobile-listen {
+    border-color: #d8b77d;
+    background: #d8b77d;
+    color: #1d2c23;
+  }
+  .panel-mobile-listen:disabled {
+    cursor: not-allowed;
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--muted);
+  }
+  .location-story-actions {
+    display: none;
+  }
+}

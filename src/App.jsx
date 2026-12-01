@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { LngLatBounds } from 'maplibre-gl';
 import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain } from 'lucide-react';
@@ -25,17 +25,64 @@ export function App() {
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [locationsOpen, setLocationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const playback = useJourneyPlayback({ initialStopDuration: 3600 });
+  const [autoNarrate, setAutoNarrate] = useState(false);
+  const [narrationHold, setNarrationHold] = useState(false);
+  const playback = useJourneyPlayback({
+    initialStopDuration: 3600,
+    holdPlayback: narrationHold || autoNarrate,
+  });
   const activeLocation = displayLocations[playback.activeIndex];
-  const narrationText = useMemo(() => (
-    [activeLocation?.desc, ...(activeLocation?.events || []).slice(0, 2)].filter(Boolean).join(' ')
-  ), [activeLocation]);
-  const narration = useNarration({ text: narrationText, language });
+
+  const handleNarrationComplete = useCallback(() => {
+    if (!autoNarrate) return;
+    if (playback.activeIndex >= displayLocations.length - 1) {
+      playback.setIsPlaying(false);
+      return;
+    }
+    playback.navigate(playback.activeIndex + 1, { manual: false, fly: true });
+  }, [autoNarrate, displayLocations.length, playback.activeIndex, playback.navigate, playback.setIsPlaying]);
+
+  const handleNarrationError = useCallback(() => {
+    setAutoNarrate(false);
+    playback.setIsPlaying(false);
+  }, [playback.setIsPlaying]);
+
+  const narration = useNarration({
+    location: activeLocation,
+    language,
+    autoNarrate,
+    journeyPlaying: playback.isPlaying,
+    onPlaybackLock: setNarrationHold,
+    onComplete: handleNarrationComplete,
+    onError: handleNarrationError,
+  });
 
   const handleSelect = useCallback((index, options = {}) => {
+    narration.stop();
     playback.navigate(index, options);
     if (window.innerWidth <= 760) setPanelExpanded(true);
-  }, [playback.navigate]);
+  }, [narration.stop, playback.navigate]);
+
+  const handleLanguageChange = useCallback((nextLanguage) => {
+    narration.stop();
+    setNarrationHold(false);
+    setLanguage(nextLanguage);
+  }, [narration.stop, setLanguage]);
+
+  const setAutomaticNarration = useCallback((enabled) => {
+    narration.stop();
+    setAutoNarrate(Boolean(enabled));
+  }, [narration.stop]);
+
+  const toggleJourney = useCallback(() => {
+    if (
+      (playback.isPlaying && narration.speaking)
+      || (!playback.isPlaying && narration.paused)
+    ) {
+      narration.togglePlayback();
+    }
+    playback.toggle();
+  }, [narration.paused, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.toggle]);
 
   const handleMapReady = useCallback((instance) => {
     setMap(instance);
@@ -57,6 +104,8 @@ export function App() {
   const togglePitch = () => map?.easeTo({ pitch: map.getPitch() > 20 ? 0 : 48, duration: reducedMotion ? 0 : 620 });
 
   const resetView = () => {
+    narration.stop();
+    setAutoNarrate(false);
     playback.setIsPlaying(false);
     playback.navigate(0, { manual: true, fly: false });
     if (map) map.easeTo({ center: [79.5, 19.3], zoom: 4.45, pitch: 32, bearing: -7, duration: reducedMotion ? 0 : 900 });
@@ -71,13 +120,13 @@ export function App() {
         || target.isContentEditable
       )) return;
       if (event.code === 'Escape') { setLocationsOpen(false); setSettingsOpen(false); }
-      if (event.code === 'Space' && !locationsOpen && !settingsOpen) { event.preventDefault(); playback.toggle(); }
+      if (event.code === 'Space' && !locationsOpen && !settingsOpen) { event.preventDefault(); toggleJourney(); }
       if (event.code === 'ArrowLeft' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex - 1); }
       if (event.code === 'ArrowRight' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex + 1); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelect, locationsOpen, playback.activeIndex, playback.toggle, settingsOpen]);
+  }, [handleSelect, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -89,8 +138,8 @@ export function App() {
           </a>
           <div className="topbar-actions">
             <div className="language-switcher" role="group" aria-label={t('language')}>
-              <button type="button" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
-              <button type="button" aria-pressed={language === 'hi'} onClick={() => setLanguage('hi')}>हिन्दी</button>
+              <button type="button" aria-pressed={language === 'en'} onClick={() => handleLanguageChange('en')}>EN</button>
+              <button type="button" aria-pressed={language === 'hi'} onClick={() => handleLanguageChange('hi')}>हिन्दी</button>
             </div>
             <button type="button" className="header-action header-action--quiet" onClick={() => setLocationsOpen(true)} aria-label={t('allPlaces')}>
               <List size={15} /><span>{t('places')}</span>
@@ -98,7 +147,7 @@ export function App() {
             <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? t('switchToDark') : t('switchToLight')}>
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
             </button>
-            <button type="button" className="header-action header-action--primary" onClick={playback.toggle}>
+            <button type="button" className="header-action header-action--primary" onClick={toggleJourney}>
               <span className="button-play">{playback.isPlaying ? 'Ⅱ' : <Play size={13} fill="currentColor" />}</span>
               <span>{playback.isPlaying ? t('pauseJourney') : playback.navigationRequest > 0 ? t('resumeJourney') : t('startJourney')}</span>
             </button>
@@ -170,7 +219,7 @@ export function App() {
             onSelectChapter={(index) => handleSelect(index)}
             isPlaying={playback.isPlaying}
             progress={playback.progress}
-            onTogglePlayback={playback.toggle}
+            onTogglePlayback={toggleJourney}
             speed={playback.speed}
             onSpeedChange={playback.setSpeed}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -210,6 +259,8 @@ export function App() {
           t={t}
           volume={narration.volume}
           onVolumeChange={narration.setVolume}
+          autoNarrate={autoNarrate}
+          onAutoNarrateChange={setAutomaticNarration}
         />
       </div>
     </MotionConfig>
