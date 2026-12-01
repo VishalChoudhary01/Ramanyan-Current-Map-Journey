@@ -231,13 +231,10 @@ export function useNarration({
         setVoices(availableVoices);
       }
 
+      // Prefer a matching Indian voice, but do not reject playback just because
+      // the browser reports an incomplete voice list. Let the OS resolve hi-IN /
+      // en-IN from the utterance language when an exact match is not exposed.
       const preferredVoice = getLanguageVoice(voicesRef.current, language);
-      if (voicesRef.current.length && !preferredVoice) {
-        failPlayback(language === 'hi'
-          ? 'इस उपकरण पर हिन्दी की आवाज़ इंस्टॉल नहीं है। उपकरण की भाषा सेटिंग में हिन्दी आवाज़ जोड़ें।'
-          : 'This device has no English voice installed. Add an English voice in your device settings.');
-        return;
-      }
 
       const chunks = splitSpeechText(script);
       if (!chunks.length) {
@@ -284,7 +281,13 @@ export function useNarration({
         };
 
         utteranceRef.current = utterance;
-        speech.speak(utterance);
+        try {
+          speech.speak(utterance);
+        } catch {
+          failPlayback(language === 'hi'
+            ? 'आवाज़ शुरू नहीं हो सकी। कृपया दोबारा कोशिश करें।'
+            : 'The voice could not start. Please try again.');
+        }
       };
 
       // Only defer after cancelling a previous utterance. Fresh playback stays
