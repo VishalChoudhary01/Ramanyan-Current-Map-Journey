@@ -16,6 +16,10 @@ import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDi
 import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
 export function App() {
+  useEffect(() => {
+    document.getElementById('boot-loader')?.remove();
+  }, []);
+
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
