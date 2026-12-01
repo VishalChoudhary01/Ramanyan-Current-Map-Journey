@@ -200,6 +200,7 @@ export function InteractiveMap({
 
       const label = document.createElement('span');
       label.className = 'atlas-marker__label';
+      label.dataset.activeLabel = element.dataset.activeLabel;
       label.setAttribute('aria-hidden', 'true');
       const labelName = document.createElement('strong');
       const labelPlace = document.createElement('small');
