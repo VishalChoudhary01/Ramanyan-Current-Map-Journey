@@ -6,274 +6,287 @@ function getGeneratedAudioPath(locationId, language) {
   return narrationManifest.items?.[String(locationId)]?.[language] || '';
 }
 
-export function useNarration({
-  location,
-  language,
-  autoNarrate,
-  journeyPlaying,
-  onPlaybackLock,
-  onComplete,
-  onError,
-}) {
+function detachAudio(audio, clearSource = false) {
+  if (!audio) return;
+  audio.pause();
+  audio.onplay = null;
+  audio.onended = null;
+  audio.onerror = null;
+  audio.ontimeupdate = null;
+  audio.onloadedmetadata = null;
+  if (clearSource) {
+    audio.removeAttribute('src');
+    audio.load();
+  }
+}
+
+export function useNarration({ location, language, onComplete, onError, t }) {
   const [speaking, setSpeaking] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [volume, setVolume] = useState(0.9);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [source, setSource] = useState('');
+  const [mode, setMode] = useState('idle');
+  const [sceneKey, setSceneKey] = useState('');
 
   const audioRef = useRef(null);
   const requestRef = useRef(0);
-  const modeRef = useRef('manual');
+  const modeRef = useRef('idle');
   const volumeRef = useRef(volume);
   const speakingRef = useRef(false);
   const pausedRef = useRef(false);
-  const activeStoryKeyRef = useRef('');
-  const onPlaybackLockRef = useRef(onPlaybackLock);
+  const loadingRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const onErrorRef = useRef(onError);
+  const tRef = useRef(t);
 
   const script = useMemo(() => buildNarrationScript(location), [location]);
-  const generatedAudio = useMemo(
+  const audioPath = useMemo(
     () => getGeneratedAudioPath(location?.id, language),
     [location?.id, language],
   );
+  const progress = duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0;
 
-  useEffect(() => {
-    volumeRef.current = volume;
-    if (audioRef.current) audioRef.current.volume = volume;
-  }, [volume]);
-  useEffect(() => { onPlaybackLockRef.current = onPlaybackLock; }, [onPlaybackLock]);
+  useEffect(() => { volumeRef.current = volume; if (audioRef.current) audioRef.current.volume = volume; }, [volume]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
-  useEffect(() => { speakingRef.current = speaking; }, [speaking]);
-  useEffect(() => { pausedRef.current = paused; }, [paused]);
-
-  const finish = useCallback((requestId) => {
-    if (requestRef.current !== requestId) return;
-    const mode = modeRef.current;
-    audioRef.current = null;
-    speakingRef.current = false;
-    pausedRef.current = false;
-    setSpeaking(false);
-    setPaused(false);
-    setCurrentTime(0);
-    setDuration(0);
-    setSource('');
-    onPlaybackLockRef.current?.(false);
-    if (mode === 'auto') onCompleteRef.current?.();
-  }, []);
+  useEffect(() => { tRef.current = t; }, [t]);
 
   const fail = useCallback((requestId, message) => {
     if (requestRef.current !== requestId) return;
-    const mode = modeRef.current;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-    }
+    const failedMode = modeRef.current;
+    detachAudio(audioRef.current, true);
     audioRef.current = null;
     speakingRef.current = false;
     pausedRef.current = false;
-    setError(message);
+    loadingRef.current = false;
     setSpeaking(false);
     setPaused(false);
+    setLoading(false);
+    setError(message || tRef.current?.('narrationError') || 'Narration could not be played.');
     setSource('');
-    setCurrentTime(0);
-    setDuration(0);
-    onPlaybackLockRef.current?.(false);
-    // An automatic journey must stop on missing audio. Never skip a story
-    // location or fall back to the device's synthetic voice.
-    if (mode === 'auto') onErrorRef.current?.();
+    if (failedMode === 'auto') onErrorRef.current?.();
   }, []);
 
   const stop = useCallback(() => {
     requestRef.current += 1;
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.onended = null;
-      audio.onerror = null;
-      audio.ontimeupdate = null;
-      audio.onloadedmetadata = null;
-      audio.removeAttribute('src');
-      audio.load();
-    }
+    detachAudio(audioRef.current, true);
     audioRef.current = null;
-    modeRef.current = 'manual';
+    modeRef.current = 'idle';
     speakingRef.current = false;
     pausedRef.current = false;
+    loadingRef.current = false;
+    setMode('idle');
+    setSceneKey('');
     setSpeaking(false);
     setPaused(false);
+    setLoading(false);
     setError('');
     setCurrentTime(0);
     setDuration(0);
     setSource('');
-    onPlaybackLockRef.current?.(false);
   }, []);
 
-  const start = useCallback((mode = 'manual') => {
-    if (!script.trim() || !location) return false;
-
-    const previousAudio = audioRef.current;
-    if (previousAudio) {
-      previousAudio.pause();
-      previousAudio.onended = null;
-      previousAudio.onerror = null;
-      previousAudio.ontimeupdate = null;
-      previousAudio.onloadedmetadata = null;
-      previousAudio.removeAttribute('src');
-      previousAudio.load();
-    }
-    audioRef.current = null;
+  const play = useCallback((playMode = 'manual') => {
+    if (!location || !script.trim()) return false;
 
     requestRef.current += 1;
     const requestId = requestRef.current;
-    modeRef.current = mode;
+    detachAudio(audioRef.current, true);
+    audioRef.current = null;
+
+    const nextMode = playMode === 'auto' ? 'auto' : 'manual';
+    const nextSceneKey = String(location.id) + ':' + language;
+    modeRef.current = nextMode;
+    speakingRef.current = false;
+    pausedRef.current = false;
+    loadingRef.current = false;
+    setMode(nextMode);
+    setSceneKey(nextSceneKey);
+    setSpeaking(false);
+    setPaused(false);
+    setLoading(false);
     setError('');
     setCurrentTime(0);
     setDuration(0);
+    setSource('');
 
-    if (!generatedAudio) {
-      fail(
-        requestId,
-        language === 'hi'
-          ? 'इस स्थान की प्राकृतिक आवाज़ की रिकॉर्डिंग अभी तैयार नहीं है। पुरानी उपकरण-आवाज़ नहीं चलाई जाएगी।'
-          : 'The natural narration recording is not ready for this place yet. The old device voice will not be used.',
-      );
+    if (!audioPath) {
+      fail(requestId, tRef.current?.('narrationMissing') || tRef.current?.('narrationError'));
       return false;
     }
 
     if (typeof window === 'undefined' || typeof window.Audio !== 'function') {
-      fail(
-        requestId,
-        language === 'hi'
-          ? 'इस उपकरण पर ऑडियो चलाने की सुविधा उपलब्ध नहीं है।'
-          : 'Audio playback is not available in this browser.',
-      );
+      fail(requestId, tRef.current?.('narrationUnsupported') || tRef.current?.('narrationError'));
       return false;
     }
 
-    onPlaybackLockRef.current?.(true);
-    const audio = new window.Audio(generatedAudio);
+    const audio = new window.Audio(audioPath);
     audio.preload = 'auto';
     audio.volume = volumeRef.current;
     audioRef.current = audio;
     setSource('generated');
+    loadingRef.current = true;
+    setLoading(true);
 
     audio.onloadedmetadata = () => {
       if (requestRef.current !== requestId) return;
-      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+      const nextDuration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      setDuration(nextDuration);
     };
+
     audio.ontimeupdate = () => {
-      if (requestRef.current === requestId) setCurrentTime(audio.currentTime || 0);
+      if (requestRef.current !== requestId) return;
+      setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
     };
-    audio.onended = () => finish(requestId);
-    audio.onerror = () => fail(
-      requestId,
-      language === 'hi'
-        ? 'प्राकृतिक आवाज़ की रिकॉर्डिंग नहीं खुल सकी। कृपया बाद में फिर कोशिश करें।'
-        : 'The natural narration recording could not be loaded. Please try again later.',
-    );
 
-    speakingRef.current = true;
-    pausedRef.current = false;
-    setSpeaking(true);
-    setPaused(false);
-    audio.play().catch(() => fail(
-      requestId,
-      language === 'hi'
-        ? 'कथा की रिकॉर्डिंग नहीं चल सकी। कृपया दोबारा कोशिश करें।'
-        : 'The story recording could not be played. Please try again.',
-    ));
-    return true;
-  }, [fail, finish, generatedAudio, language, location, script]);
-
-  const pauseCurrent = useCallback(() => {
-    if (!audioRef.current) return;
-    audioRef.current.pause();
-    speakingRef.current = false;
-    pausedRef.current = true;
-    setSpeaking(false);
-    setPaused(true);
-  }, []);
-
-  const resumeCurrent = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.play().then(() => {
+    audio.onplay = () => {
+      if (requestRef.current !== requestId) return;
       speakingRef.current = true;
       pausedRef.current = false;
+      loadingRef.current = false;
       setSpeaking(true);
       setPaused(false);
-    }).catch(() => {
-      fail(requestRef.current, language === 'hi'
-        ? 'कथा फिर से शुरू नहीं हो सकी।'
-        : 'The story could not resume.');
-    });
-  }, [fail, language]);
+      setLoading(false);
+    };
+
+    audio.onended = () => {
+      if (requestRef.current !== requestId) return;
+      const completedMode = modeRef.current;
+      const completedDuration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.ontimeupdate = null;
+      audio.onloadedmetadata = null;
+      audioRef.current = null;
+      modeRef.current = 'idle';
+      speakingRef.current = false;
+      pausedRef.current = false;
+      loadingRef.current = false;
+      setMode('idle');
+      setSpeaking(false);
+      setPaused(false);
+      setLoading(false);
+      setCurrentTime(completedDuration);
+      if (completedDuration > 0) setDuration(completedDuration);
+      setSource('');
+      if (completedMode === 'auto') onCompleteRef.current?.();
+    };
+
+    audio.onerror = () => {
+      fail(requestId, tRef.current?.('narrationError'));
+    };
+
+    try {
+      Promise.resolve(audio.play()).then(() => {
+        if (requestRef.current !== requestId || audio.paused) return;
+        speakingRef.current = true;
+        pausedRef.current = false;
+        loadingRef.current = false;
+        setSpeaking(true);
+        setPaused(false);
+        setLoading(false);
+      }).catch((playError) => {
+        if (requestRef.current !== requestId) return;
+        if (playError?.name === 'AbortError' && audio.paused && pausedRef.current) {
+          loadingRef.current = false;
+          setLoading(false);
+          return;
+        }
+        fail(requestId, tRef.current?.('narrationError'));
+      });
+    } catch {
+      fail(requestId, tRef.current?.('narrationError'));
+      return false;
+    }
+
+    return true;
+  }, [audioPath, fail, language, location, script]);
+
+  const pause = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    speakingRef.current = false;
+    pausedRef.current = true;
+    loadingRef.current = false;
+    setSpeaking(false);
+    setPaused(true);
+    setLoading(false);
+  }, []);
+
+  const resume = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return false;
+    const requestId = requestRef.current;
+    loadingRef.current = true;
+    setLoading(true);
+    try {
+      Promise.resolve(audio.play()).then(() => {
+        if (requestRef.current !== requestId || audio.paused) return;
+        speakingRef.current = true;
+        pausedRef.current = false;
+        loadingRef.current = false;
+        setSpeaking(true);
+        setPaused(false);
+        setLoading(false);
+      }).catch((playError) => {
+        if (requestRef.current !== requestId) return;
+        if (playError?.name === 'AbortError' && audio.paused && pausedRef.current) {
+          loadingRef.current = false;
+          setLoading(false);
+          return;
+        }
+        fail(requestId, tRef.current?.('narrationError'));
+      });
+    } catch {
+      fail(requestId, tRef.current?.('narrationError'));
+      return false;
+    }
+    return true;
+  }, [fail]);
 
   const togglePlayback = useCallback(() => {
-    if (speakingRef.current) {
-      pauseCurrent();
+    if (speakingRef.current || loadingRef.current) {
+      pause();
       return;
     }
     if (pausedRef.current) {
-      resumeCurrent();
+      resume();
       return;
     }
-    start('manual');
-  }, [pauseCurrent, resumeCurrent, start]);
-
-  useEffect(() => {
-    if (!autoNarrate || !journeyPlaying || !location) return;
-    const storyKey = String(location.id) + ':' + language;
-
-    if (
-      modeRef.current === 'auto'
-      && activeStoryKeyRef.current === storyKey
-      && (speakingRef.current || pausedRef.current)
-    ) return;
-
-    activeStoryKeyRef.current = storyKey;
-    start('auto');
-  }, [autoNarrate, journeyPlaying, location?.id, language, start]);
-
-  useEffect(() => {
-    if (!autoNarrate || modeRef.current !== 'auto') return;
-    if (!journeyPlaying && speakingRef.current) {
-      pauseCurrent();
-    } else if (journeyPlaying && pausedRef.current) {
-      resumeCurrent();
-    }
-  }, [autoNarrate, journeyPlaying, location?.id, language, pauseCurrent, resumeCurrent]);
-
-  useEffect(() => {
-    if (autoNarrate) return;
-    activeStoryKeyRef.current = '';
-    if (modeRef.current === 'auto') stop();
-  }, [autoNarrate, stop]);
+    play('manual');
+  }, [pause, play, resume]);
 
   useEffect(() => () => {
     requestRef.current += 1;
-    audioRef.current?.pause();
+    detachAudio(audioRef.current, true);
+    audioRef.current = null;
   }, []);
 
   return {
     script,
-    generatedAudio: Boolean(generatedAudio),
+    generatedAudio: Boolean(audioPath),
     source,
     speaking,
     paused,
+    loading,
+    mode,
+    sceneKey,
     error,
     volume,
     setVolume,
     currentTime,
     duration,
-    supported: Boolean(generatedAudio),
+    progress,
     togglePlayback,
-    play: () => start('manual'),
+    play,
+    pause,
+    resume,
     stop,
   };
 }
