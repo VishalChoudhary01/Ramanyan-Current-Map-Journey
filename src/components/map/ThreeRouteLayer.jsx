@@ -201,14 +201,15 @@ export function ThreeRouteLayer({
 
         routeLayers.forEach((definition) => {
           if (!map.getLayer(definition.id)) {
-            map.addLayer({
+            const layer = {
               id: definition.id,
               type: 'line',
               source: definition.source,
-              filter: definition.filter,
               layout: { 'line-cap': 'round', 'line-join': 'round' },
               paint: definition.paint,
-            });
+            };
+            if (definition.filter) layer.filter = definition.filter;
+            map.addLayer(layer);
           }
         });
 

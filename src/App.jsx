@@ -102,7 +102,7 @@ export function App() {
             <button type="button" onClick={resetView} title="Reset view" aria-label="Reset view"><Compass size={17} /></button>
           </div>
 
-          <div className="map-legend"><span className="legend-label">THE JOURNEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Main journey</span><span><i className="legend-dashed" /> Hanuman's journey</span></div>
+          <div className="map-legend"><span className="legend-label">THE JOURNEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Main journey</span><span><i className="legend-dashed" /> Hanuman's journey</span><span><i className="legend-return" /> Return home</span></div>
 
           <LocationPanel
             location={activeLocation}

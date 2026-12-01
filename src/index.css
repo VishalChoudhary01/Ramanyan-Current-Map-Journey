@@ -384,3 +384,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform 70ms linear;
   animation: none;
 }
+
+.legend-return {
+  width: 20px;
+  height: 0;
+  border-top: 2px dashed #78a39a;
+}
