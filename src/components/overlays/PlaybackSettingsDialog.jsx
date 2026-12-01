@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Clock3, Gauge, Volume2, X } from 'lucide-react';
 
-export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, stopDuration, onDurationChange, t, volume = 0.9, onVolumeChange }) {
+export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, stopDuration, onDurationChange, t, volume = 0.9, onVolumeChange, autoNarrate = false, onAutoNarrateChange }) {
   return (
     <AnimatePresence>
       {open && (
@@ -62,6 +62,24 @@ export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, st
                 onChange={(event) => onDurationChange(Number(event.target.value))}
                 aria-label={t('timeAtPlace')}
               />
+            </div>
+
+
+            <div className="setting-row setting-row--narration">
+              <div className="setting-icon"><Volume2 size={17} /></div>
+              <div className="setting-copy">
+                <strong>{t('narrationSetting')}</strong>
+                <small>{t('narrationSettingHint')}</small>
+              </div>
+              <label className="setting-switch">
+                <input
+                  type="checkbox"
+                  checked={autoNarrate}
+                  onChange={(event) => onAutoNarrateChange?.(event.target.checked)}
+                  aria-label={t('narrationSetting')}
+                />
+                <span>{autoNarrate ? t('enabled') : t('disabled')}</span>
+              </label>
             </div>
 
             <div className="setting-row setting-row--volume">
