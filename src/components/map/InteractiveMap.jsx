@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AttributionControl, Map as MapLibreMap } from 'maplibre-gl';
+import { Map as MapLibreMap } from 'maplibre-gl';
 import { createMapStyle, initialCamera } from '../../lib/mapStyle.js';
 import { haversineDistanceKm } from '../../lib/routeGeometry.js';
 import { createLocationMarkerGroups, updateLocationMarkerLabels } from '../../lib/locationLabelLayout.js';
@@ -141,7 +141,6 @@ export function InteractiveMap({
 
     mapRef.current = map;
     appliedThemeRef.current = theme;
-    map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.on('error', (event) => {
       if (event?.error?.message) {
         setMapError('Map imagery is temporarily unavailable. You can still explore the journey locations.');
