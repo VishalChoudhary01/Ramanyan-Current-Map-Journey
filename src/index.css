@@ -82,7 +82,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .atlas-app { width: 100%; height: 100dvh; min-height: 560px; display: grid; grid-template-rows: var(--header-height) minmax(0, 1fr); background: var(--app-bg); color: var(--ink); overflow: hidden; }
 .topbar { height: var(--header-height); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 27px; background: #192b22; border-bottom: 1px solid rgba(255,255,255,.08); color: #f4efe3; position: relative; z-index: var(--z-header); }
 .brand-lockup { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; min-width: 250px; }
-.brand-emblem { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(215,183,125,.56); border-radius: 11px; color: #e0c28a; font: 24px var(--font-display); }
+.brand-emblem { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; overflow: hidden; border: 1px solid rgba(215,183,125,.42); border-radius: 50%; background: #14251d; box-shadow: inset 0 0 0 2px rgba(215,183,125,.12); }
+.brand-emblem img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .brand-copy { display: flex; flex-direction: column; gap: 3px; }
 .brand-copy strong { font: 600 20px/1 var(--font-display); letter-spacing: -.2px; }
 .brand-copy small { color: #b9c2b8; font-size: 8px; font-weight: 600; letter-spacing: 1.65px; }
@@ -1153,4 +1154,89 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .location-panel {
     bottom: calc(112px + env(safe-area-inset-bottom));
   }
+}
+
+
+/* Brand and responsive layout refinements */
+.brand-lockup { gap: 11px; }
+.brand-copy { min-width: 0; }
+.brand-copy strong { white-space: nowrap; }
+.topbar-actions { min-width: 0; flex-wrap: nowrap; }
+.header-action, .theme-toggle, .language-switcher { flex: 0 0 auto; }
+.atlas-main { min-width: 0; min-height: 0; overflow: hidden; }
+.map-intro-card { max-width: min(290px, calc(100vw - 112px)); }
+.map-intro-card > div { min-width: 0; }
+.location-panel { min-width: 0; }
+.panel-head, .panel-scroll, .panel-footer { min-width: 0; }
+.panel-scroll { overscroll-behavior: contain; scrollbar-width: thin; }
+.event-list li, .location-description, .story-context-body { overflow-wrap: anywhere; }
+.journey-dock { min-width: 0; }
+.stage-track { min-width: 0; scrollbar-width: thin; }
+.dock-controls > * { min-width: 0; }
+.locations-dialog, .settings-dialog { min-width: 0; }
+.dialog-header, .setting-row { min-width: 0; }
+.setting-copy { min-width: 0; }
+.map-tools { max-height: calc(100% - 24px); overflow-y: auto; scrollbar-width: none; }
+.map-tools::-webkit-scrollbar { display: none; }
+
+@media (max-width: 900px) {
+  .location-panel { width: min(310px, calc(100vw - 24px)); }
+  .journey-dock { min-width: 0; }
+  .map-intro-card { max-width: min(250px, calc(100vw - 100px)); }
+}
+@media (max-width: 700px) {
+  .topbar { min-width: 0; }
+  .brand-emblem { width: 34px; height: 34px; }
+  .brand-copy strong { font-size: 15px; }
+  .topbar-actions { gap: 5px; }
+  .header-action--primary { min-width: 34px; }
+  .map-intro-card { max-width: calc(100vw - 102px); }
+  .map-intro-card small { max-width: 36vw; line-height: 1.35; }
+  .map-tools { max-height: min(290px, calc(100% - 24px)); }
+  .location-panel { max-width: none; }
+  .location-panel.is-expanded { min-height: 0; }
+  .journey-dock { min-width: 0; }
+  .stage-track { grid-auto-columns: 82px; }
+  .dock-controls { grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto); }
+  .dock-controls .playback-track { min-width: 0; }
+  .dialog-backdrop { align-items: end; padding: 8px; }
+  .locations-dialog, .settings-dialog { width: 100%; max-height: min(88dvh, 760px); padding: 15px; }
+  .setting-row { flex-wrap: wrap; }
+  .setting-row input[type="range"] { max-width: 36vw; }
+}
+@media (max-width: 430px) {
+  :root { --header-height: 54px; }
+  .topbar { padding-inline: 8px; gap: 5px; }
+  .brand-lockup { gap: 6px; }
+  .brand-emblem { width: 31px; height: 31px; }
+  .brand-copy strong { font-size: 14px; }
+  .topbar-actions { gap: 4px; }
+  .language-switcher { min-height: 30px; }
+  .language-switcher button { min-width: 26px; padding-inline: 4px; }
+  .header-action--quiet, .theme-toggle { width: 29px; min-height: 30px; }
+  .header-action--primary { width: 31px; min-height: 30px; }
+  .map-intro-card { top: 8px; left: 8px; max-width: calc(100vw - 90px); }
+  .map-intro-card small { display: none; }
+  .map-tools { top: 8px; right: 8px; }
+  .map-tools button { width: 27px; height: 27px; }
+  .location-panel { left: 7px; right: 7px; }
+  .journey-dock { left: 7px; right: 7px; }
+  .stage-track { grid-auto-columns: 76px; }
+  .dock-controls { gap: 5px; }
+  .dock-play { padding-inline: 5px; }
+}
+@media (max-height: 680px) and (min-width: 701px) {
+  .location-panel { top: 8px; bottom: 112px; }
+  .panel-head { padding: 12px 15px 10px; }
+  .location-title { font-size: 24px; }
+  .panel-tags { margin-top: 8px; }
+  .panel-header-bottom { margin-top: 8px; }
+  .journey-dock { bottom: 8px; }
+  .map-intro-card { top: 8px; }
+}
+@media (max-height: 620px) and (max-width: 700px) {
+  .location-panel.is-expanded { height: min(48dvh, 340px); }
+  .location-panel { bottom: 108px; }
+  .journey-dock { min-height: 84px; }
+  .map-intro-card { top: 6px; }
 }
