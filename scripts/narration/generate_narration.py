@@ -1,57 +1,27 @@
 from __future__ import annotations
 
 import argparse
-import importlib
+import asyncio
 import json
-import shutil
-import subprocess
+import re
 import sys
-import tempfile
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
-from huggingface_hub import hf_hub_download
+import edge_tts
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_PATH = ROOT / "scripts" / "narration" / "output" / "narration-scripts.json"
 MANIFEST_PATH = ROOT / "src" / "data" / "narrationManifest.json"
 AUDIO_ROOT = ROOT / "public" / "audio" / "narration"
-CODE_REPO_ID = "bodhan-ai/indic-speak"
-MODEL_ID = "bodhan-ai/indic-speak-preview-v2"
 
-# Use the same speaker in both languages to keep the storyteller's identity
-# consistent. "Amit" is listed for both Hindi and Indian English in the model card.
-SPEAKER = "Amit"
-STYLE = (
-    "A warm, clear and expressive Indian storyteller narrating an epic audiobook. "
-    "Natural conversational phrasing, unhurried pace, gentle emphasis on important "
-    "names and moments, and calm pauses between sentences. Very clear audio, "
-    "close studio recording, no music and no background noise."
-)
-SAMPLE_RATE = 24_000
-
-
-def load_tts():
-    """Load the model's own inference helper without copying model weights."""
-    inference_file = hf_hub_download(
-        repo_id=CODE_REPO_ID,
-        filename="inference.py",
-    )
-    inference_dir = str(Path(inference_file).parent)
-    if inference_dir not in sys.path:
-        sys.path.insert(0, inference_dir)
-
-    module = importlib.import_module("inference")
-    tts_class = getattr(module, "TTS", None)
-    if tts_class is None:
-        raise RuntimeError(
-            "The Indic-Speak model repository does not expose inference.TTS. "
-            "Check the model card for updated inference instructions."
-        )
-
-    print(f"Loading {MODEL_ID}. The first run downloads the model weights.")
-    return tts_class(MODEL_ID)
+ENGINE = "edge-tts-microsoft-neural"
+VOICE_BY_LANGUAGE = {
+    "en": "en-IN-NeerjaNeural",
+    "hi": "hi-IN-SwaraNeural",
+}
+RATE = "-8%"
+PITCH = "+0Hz"
+MAX_TEXT_LENGTH = 3500
 
 
 def read_manifest() -> dict:
@@ -62,7 +32,7 @@ def read_manifest() -> dict:
                 return value
         except json.JSONDecodeError:
             pass
-    return {"version": 1, "engine": MODEL_ID, "items": {}}
+    return {"version": 1, "engine": ENGINE, "items": {}}
 
 
 def write_manifest(manifest: dict) -> None:
@@ -73,65 +43,65 @@ def write_manifest(manifest: dict) -> None:
     )
 
 
-def to_mono_float32(audio: object) -> np.ndarray:
-    samples = np.asarray(audio, dtype=np.float32).squeeze()
-    if samples.ndim == 2:
-        # Models may return [channels, frames] or [frames, channels].
-        if samples.shape[0] <= 2:
-            samples = samples.mean(axis=0)
-        else:
-            samples = samples.mean(axis=1)
-    if samples.ndim != 1 or samples.size == 0:
-        raise RuntimeError("Indic-Speak returned an empty or unsupported audio shape.")
-    return np.nan_to_num(samples, copy=False)
+def normalize_for_speech(text: str) -> str:
+    # Keep punctuation as authored so the neural voice can phrase the story
+    # naturally; collapse only extra whitespace introduced by script export.
+    return re.sub(r"[ \t]+", " ", text).strip()
 
 
-def save_track(tts, text: str, language: str, location_id: str, overwrite: bool) -> str:
+async def generate_track(
+    text: str,
+    language: str,
+    location_id: str,
+    overwrite: bool,
+    manifest: dict,
+) -> None:
+    text = normalize_for_speech(text)
+    if not text:
+        raise ValueError(f"Empty {language} narration for place {location_id}.")
+    if len(text) > MAX_TEXT_LENGTH:
+        raise ValueError(
+            f"Place {location_id} has {len(text)} characters. "
+            f"Keep each complete story below {MAX_TEXT_LENGTH} characters "
+            "or split it into authored narration chapters before generation."
+        )
+
     output_dir = AUDIO_ROOT / language
     output_dir.mkdir(parents=True, exist_ok=True)
-    wav_path = output_dir / f"{location_id}.wav"
-    mp3_path = output_dir / f"{location_id}.mp3"
+    output_path = output_dir / f"{location_id}.mp3"
+    existing = manifest.get("items", {}).get(location_id, {}).get(language)
 
-    if not overwrite and (mp3_path.exists() or wav_path.exists()):
-        existing = mp3_path if mp3_path.exists() else wav_path
+    if not overwrite and existing and output_path.exists() and output_path.stat().st_size > 1024:
         print(f"Keeping existing {language}/{location_id}")
-        return f"/audio/narration/{language}/{existing.name}"
+        return
 
-    print(f"Generating {language.upper()} story for place {location_id}...")
-    # Each location is sent as one complete script. Indic-Speak is designed for
-    # long-form speech; never generate tiny sentence fragments that sound stitched.
-    audio = to_mono_float32(tts(text, speaker=SPEAKER, style=STYLE))
-    sf.write(wav_path, audio, SAMPLE_RATE, subtype="PCM_16")
+    voice = VOICE_BY_LANGUAGE[language]
+    temporary_path = output_path.with_suffix(".tmp.mp3")
+    print(f"Generating {language.upper()} narration for place {location_id} with {voice}...")
 
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg:
-        subprocess.run(
-            [
-                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-                "-i", str(wav_path),
-                "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE),
-                "-codec:a", "libmp3lame", "-b:a", "96k",
-                str(mp3_path),
-            ],
-            check=True,
-        )
-        wav_path.unlink(missing_ok=True)
-        return f"/audio/narration/{language}/{mp3_path.name}"
-
-    print("FFmpeg not found; keeping the uncompressed WAV file.")
-    return f"/audio/narration/{language}/{wav_path.name}"
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Generate complete Hindi and Indian-English Ramayana story narration."
+    communicate = edge_tts.Communicate(
+        text=text,
+        voice=voice,
+        rate=RATE,
+        pitch=PITCH,
     )
-    parser.add_argument("--language", choices=["en", "hi", "all"], default="all")
-    parser.add_argument("--location", type=int, help="Generate one location ID only.")
-    parser.add_argument("--limit", type=int, help="Generate only the first N locations.")
-    parser.add_argument("--overwrite", action="store_true", help="Replace existing tracks.")
-    args = parser.parse_args()
+    await communicate.save(str(temporary_path))
 
+    if not temporary_path.exists() or temporary_path.stat().st_size <= 1024:
+        temporary_path.unlink(missing_ok=True)
+        raise RuntimeError(f"The speech service returned an empty track for {language}/{location_id}.")
+
+    temporary_path.replace(output_path)
+    manifest.setdefault("items", {}).setdefault(location_id, {})[language] = (
+        f"/audio/narration/{language}/{location_id}.mp3"
+    )
+    manifest["engine"] = ENGINE
+    manifest.setdefault("voices", {}).update(VOICE_BY_LANGUAGE)
+    write_manifest(manifest)
+    print(f"Saved {output_path.relative_to(ROOT)} ({output_path.stat().st_size:,} bytes)")
+
+
+async def main_async(args: argparse.Namespace) -> int:
     if not SCRIPTS_PATH.exists():
         print("Narration scripts are missing. Run: npm run narration:export", file=sys.stderr)
         return 1
@@ -142,47 +112,64 @@ def main() -> int:
         print("The exported narration file contains no locations.", file=sys.stderr)
         return 1
 
-    selected_languages = ["en", "hi"] if args.language == "all" else [args.language]
-    selected_ids = [str(args.location)] if args.location is not None else list(scripts)
+    languages = ["en", "hi"] if args.language == "all" else [args.language]
+    location_ids = [str(args.location)] if args.location is not None else list(scripts)
     if args.limit is not None:
-        selected_ids = selected_ids[:max(0, args.limit)]
+        location_ids = location_ids[:max(0, args.limit)]
 
-    unknown = [location_id for location_id in selected_ids if location_id not in scripts]
+    unknown = [location_id for location_id in location_ids if location_id not in scripts]
     if unknown:
-        print(f"Unknown location IDs: {', '.join(unknown)}", file=sys.stderr)
+        print(f"Unknown place IDs: {', '.join(unknown)}", file=sys.stderr)
         return 1
 
     manifest = read_manifest()
-    tts = load_tts()
+    failed: list[str] = []
 
-    for location_id in selected_ids:
-        for language in selected_languages:
+    for location_id in location_ids:
+        for language in languages:
             text = str(scripts[location_id].get(language, "")).strip()
             if not text:
-                print(f"Skipping place {location_id} ({language}): empty script")
+                failed.append(f"{location_id}/{language}: empty script")
                 continue
+            try:
+                await generate_track(text, language, location_id, args.overwrite, manifest)
+            except Exception as error:  # keep processing other tracks; fail the run at the end
+                failed.append(f"{location_id}/{language}: {error}")
+                print(f"ERROR {failed[-1]}", file=sys.stderr)
 
-            existing = manifest["items"].get(location_id, {}).get(language)
-            if existing and not args.overwrite:
-                existing_path = ROOT / "public" / existing.lstrip("/")
-                if existing_path.exists():
-                    print(f"Keeping existing {language}/{location_id}")
-                    continue
+    expected = len(location_ids) * len(languages)
+    generated = sum(
+        1
+        for location_id in location_ids
+        for language in languages
+        if (
+            (manifest.get("items", {}).get(location_id, {}).get(language))
+            and (
+                ROOT / "public" / manifest["items"][location_id][language].lstrip("/")
+            ).exists()
+        )
+    )
 
-            relative_path = save_track(
-                tts,
-                text,
-                language,
-                location_id,
-                args.overwrite,
-            )
-            manifest.setdefault("items", {}).setdefault(location_id, {})[language] = relative_path
-            manifest["engine"] = MODEL_ID
-            write_manifest(manifest)
+    print(f"Generated or verified {generated} of {expected} requested tracks.")
+    if failed:
+        print("Some narration tracks could not be generated:", file=sys.stderr)
+        for item in failed:
+            print(f"  - {item}", file=sys.stderr)
+        return 1
 
-    print(f"Manifest updated: {MANIFEST_PATH}")
     return 0
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Generate complete Hindi and Indian-English neural narration MP3s."
+    )
+    parser.add_argument("--language", choices=["en", "hi", "all"], default="all")
+    parser.add_argument("--location", type=int, help="Generate one place ID only.")
+    parser.add_argument("--limit", type=int, help="Generate only the first N places.")
+    parser.add_argument("--overwrite", action="store_true", help="Regenerate existing tracks.")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(asyncio.run(main_async(parse_args())))
