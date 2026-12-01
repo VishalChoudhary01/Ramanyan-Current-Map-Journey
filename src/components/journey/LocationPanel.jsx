@@ -62,7 +62,7 @@ export function LocationPanel({
             className="story-listen-button"
             onClick={narration.togglePlayback}
             aria-label={listenLabel}
-            disabled={!narration.supported}
+            disabled={!narration.script?.trim()}
           >
             {narration.speaking ? <Pause size={14} /> : narration.paused ? <Play size={14} /> : <Volume2 size={15} />}
             {listenLabel}
@@ -76,7 +76,7 @@ export function LocationPanel({
             <Volume2 size={14} />
             {autoNarrate ? t('narrationOn') : t('narrationOff')}
           </button>
-          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role={narration.error ? 'status' : undefined}>
+          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
             {narration.error || (narration.source === 'generated' ? t('recordedNarrationReady') : narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('deviceNarrationFallback'))}
           </div>
           {narration.source === 'generated' && <small className="narration-credit">{t('narrationCredit')}</small>}
