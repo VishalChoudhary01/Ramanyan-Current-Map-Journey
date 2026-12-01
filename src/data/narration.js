@@ -1,9 +1,3 @@
-const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
-
-function tokenize(value) {
-  return new Set((String(value || '').toLocaleLowerCase().match(WORD_PATTERN) || []));
-}
-
 /**
  * Builds one complete, self-contained voice script for a story location.
  * The localized description introduces the place; every authored story event
