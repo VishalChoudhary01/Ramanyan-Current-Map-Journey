@@ -1,195 +1,118 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const INTRO_DURATION = 2100;
-const FALLBACK_DURATION = 1750;
-const LOGO_SCALE = 0.035;
-const BADGE_DEPTH = 12;
+const INTRO_DURATION = 2450;
+const FALLBACK_DURATION = 1650;
+const LOGO_SCALE = 0.052;
+const OM_DEPTH = 15;
+const BEVEL_SIZE = 1.15;
+const BEVEL_THICKNESS = 1.55;
 const TWO_PI = Math.PI * 2;
 
-function createMetalMaterials() {
+function createOmMaterials() {
   return {
-    gold: new THREE.MeshPhysicalMaterial({
-      color: '#d4a957',
-      metalness: 0.94,
+    front: new THREE.MeshPhysicalMaterial({
+      color: '#d9aa50',
+      metalness: 1,
+      roughness: 0.17,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 2.45,
+      side: THREE.DoubleSide,
+    }),
+    edge: new THREE.MeshPhysicalMaterial({
+      color: '#9a641f',
+      metalness: 0.99,
       roughness: 0.2,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.2,
-      envMapIntensity: 1.8,
-      side: THREE.DoubleSide,
-    }),
-    sidewall: new THREE.MeshPhysicalMaterial({
-      color: '#805326', metalness: 0.96, roughness: 0.22,
-      clearcoat: 0.52, clearcoatRoughness: 0.18, envMapIntensity: 2.1,
-      side: THREE.DoubleSide,
-    }),
-    rim: new THREE.MeshPhysicalMaterial({
-      color: '#e8c47d', metalness: 0.98, roughness: 0.13,
-      clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 2.4,
-      side: THREE.DoubleSide,
-    }),
-    face: new THREE.MeshPhysicalMaterial({
-      color: '#183326', metalness: 0.68, roughness: 0.26,
-      clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 1.8,
-      side: THREE.DoubleSide,
-    }),
-    paleGold: new THREE.MeshPhysicalMaterial({
-      color: '#f0d18f',
-      metalness: 0.9,
-      roughness: 0.16,
-      clearcoat: 0.55,
+      clearcoat: 0.82,
       clearcoatRoughness: 0.16,
-      envMapIntensity: 2,
+      envMapIntensity: 2.25,
       side: THREE.DoubleSide,
     }),
-    bronze: new THREE.MeshPhysicalMaterial({
-      color: '#95652f',
-      metalness: 0.88,
-      roughness: 0.28,
-      clearcoat: 0.26,
-      envMapIntensity: 1.55,
-      side: THREE.DoubleSide,
-    }),
-    forest: new THREE.MeshPhysicalMaterial({
-      color: '#183326',
-      metalness: 0.48,
-      roughness: 0.29,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.2,
-      envMapIntensity: 1.35,
-      side: THREE.DoubleSide,
-    }),
-    forestLight: new THREE.MeshPhysicalMaterial({
-      color: '#31533c',
-      metalness: 0.32,
-      roughness: 0.34,
-      clearcoat: 0.72,
-      envMapIntensity: 1.15,
-      side: THREE.DoubleSide,
-    }),
-    patina: new THREE.MeshPhysicalMaterial({
-      color: '#6d8964',
-      metalness: 0.24,
-      roughness: 0.36,
-      clearcoat: 0.5,
-      envMapIntensity: 1,
+    highlight: new THREE.MeshPhysicalMaterial({
+      color: '#ffdf94',
+      metalness: 0.98,
+      roughness: 0.12,
+      clearcoat: 1,
+      envMapIntensity: 2.7,
       side: THREE.DoubleSide,
     }),
   };
 }
 
-function getMaterialForColor(value, materials) {
-  const color = String(value || '').toLowerCase();
-  if (color.includes('url(#forest)') || color === '#14251d' || color === '#183024') return materials.forest;
-  if (color.includes('url(#gold)')) return materials.gold;
-  if (color === '#31533c') return materials.forestLight;
-  if (color === '#6d8964') return materials.patina;
-  if (color === '#f0d18f' || color === '#f1d18f') return materials.paleGold;
-  if (color === '#a97739' || color === '#95652f') return materials.bronze;
-  return materials.gold;
-}
-
-function createExtrudedEmblem(svgMarkup) {
-  const loader = new SVGLoader();
-  const data = loader.parse(svgMarkup);
+function createExtrudedOm(svgMarkup) {
+  const svgLoader = new SVGLoader();
+  const parsed = svgLoader.parse(svgMarkup);
+  const materials = createOmMaterials();
   const root = new THREE.Group();
-  const materials = createMetalMaterials();
   const geometries = [];
-  let drawableCount = 0;
+  let shapeCount = 0;
 
-  // A substantial medallion core gives the emblem a visible metal sidewall.
-  const bodyGeometry = new THREE.CylinderGeometry(60, 60, BADGE_DEPTH, 128, 1, false);
-  bodyGeometry.rotateX(Math.PI / 2);
-  geometries.push(bodyGeometry);
-  const body = new THREE.Mesh(bodyGeometry, materials.sidewall);
-  body.position.set(64, 64, -2);
-  root.add(body);
+  parsed.paths.forEach((path) => {
+    const fill = String(path.userData?.style?.fill || 'none').toLowerCase();
+    if (fill === 'none' || fill === 'transparent') return;
 
-  const faceGeometry = new THREE.CylinderGeometry(56.4, 56.4, 1.8, 128, 1, false);
-  faceGeometry.rotateX(Math.PI / 2);
-  geometries.push(faceGeometry);
-  const face = new THREE.Mesh(faceGeometry, materials.face);
-  face.position.set(64, 64, 4.65);
-  root.add(face);
+    const shapes = SVGLoader.createShapes(path);
+    if (!shapes.length) return;
 
-  const outerRimGeometry = new THREE.TorusGeometry(60.2, 1.25, 12, 160);
-  geometries.push(outerRimGeometry);
-  const outerRim = new THREE.Mesh(outerRimGeometry, materials.rim);
-  outerRim.position.set(64, 64, 8.62);
-  root.add(outerRim);
+    // The Om itself is one solid, thick metal object. The second material is
+    // assigned to the bevel and side faces so the depth reads as dark gold.
+    const geometry = new THREE.ExtrudeGeometry(shapes, {
+      depth: OM_DEPTH,
+      steps: 1,
+      bevelEnabled: true,
+      bevelSegments: 7,
+      bevelSize: BEVEL_SIZE,
+      bevelThickness: BEVEL_THICKNESS,
+      curveSegments: 24,
+    });
+    geometry.computeVertexNormals();
+    geometries.push(geometry);
 
-  const innerRimGeometry = new THREE.TorusGeometry(51.2, 0.48, 8, 160);
-  geometries.push(innerRimGeometry);
-  const innerRim = new THREE.Mesh(innerRimGeometry, materials.bronze);
-  innerRim.position.set(64, 64, 8.58);
-  root.add(innerRim);
+    const metalOm = new THREE.Mesh(geometry, [materials.front, materials.edge]);
+    metalOm.castShadow = false;
+    metalOm.receiveShadow = false;
+    root.add(metalOm);
+    shapeCount += shapes.length;
 
-  data.paths.forEach((path, pathIndex) => {
-    const style = path.userData?.style || {};
-    const fill = String(style.fill || 'none').toLowerCase();
-    const stroke = String(style.stroke || 'none').toLowerCase();
-    const layerDepth = pathIndex * 0.014;
-
-    if (fill !== 'none' && fill !== 'transparent') {
-      const shapes = SVGLoader.createShapes(path);
-      if (shapes.length) {
-        const geometry = new THREE.ExtrudeGeometry(shapes, {
-          depth: 2.7,
-          bevelEnabled: true,
-          bevelSegments: 3,
-          steps: 1,
-          bevelSize: 0.34,
-          bevelThickness: 0.24,
-          curveSegments: 14,
-        });
-        geometry.computeVertexNormals();
-        geometries.push(geometry);
-
-        const mesh = new THREE.Mesh(geometry, getMaterialForColor(fill, materials));
-        mesh.position.z = layerDepth + 5.8;
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-        root.add(mesh);
-        drawableCount += 1;
-      }
-    }
-
-    if (stroke !== 'none' && stroke !== 'transparent') {
-      const strokeWidth = Number.parseFloat(style.strokeWidth || '1');
-      const radius = THREE.MathUtils.clamp(strokeWidth * 0.018, 0.014, 0.075);
-      const strokeMaterial = getMaterialForColor(stroke, materials);
-
-      path.subPaths.forEach((subPath) => {
-        const divisions = THREE.MathUtils.clamp(subPath.curves.length * 7, 24, 160);
-        const points = subPath.getPoints(divisions);
-        if (points.length < 2) return;
-
-        const curve = new THREE.CatmullRomCurve3(
-          points.map((point) => new THREE.Vector3(point.x, point.y, 0)),
-          false,
-          'centripetal',
-        );
-        const geometry = new THREE.TubeGeometry(curve, Math.max(24, points.length * 2), radius, 8, false);
-        geometries.push(geometry);
-
-        const mesh = new THREE.Mesh(geometry, strokeMaterial);
-        mesh.position.z = layerDepth + 6.05;
-        root.add(mesh);
-        drawableCount += 1;
-      });
-    }
+    // A fine polished line follows the front perimeter. It catches the moving
+    // studio light and makes the thick golden edge visible during the turn.
+    path.subPaths.forEach((subPath) => {
+      const points = subPath.getPoints(36);
+      if (points.length < 3) return;
+      const closed = Boolean(subPath.autoClose);
+      const curve = new THREE.CatmullRomCurve3(
+        points.map((point) => new THREE.Vector3(
+          point.x,
+          point.y,
+          OM_DEPTH + BEVEL_THICKNESS + 0.08,
+        )),
+        closed,
+        'centripetal',
+      );
+      const edgeGeometry = new THREE.TubeGeometry(
+        curve,
+        Math.max(48, points.length * 2),
+        0.48,
+        7,
+        closed,
+      );
+      geometries.push(edgeGeometry);
+      root.add(new THREE.Mesh(edgeGeometry, materials.highlight));
+    });
   });
 
-  if (!drawableCount) {
+  if (!shapeCount) {
     Object.values(materials).forEach((material) => material.dispose());
-    throw new Error('The Ramayana emblem did not contain any drawable vector paths.');
+    throw new Error('The Om vector did not contain an extrudable shape.');
   }
 
+  // SVG coordinates are top-left based; flip Y so the emblem faces the camera.
   root.scale.set(LOGO_SCALE, -LOGO_SCALE, LOGO_SCALE);
-  root.position.set(-64 * LOGO_SCALE, 64 * LOGO_SCALE, -0.16);
+  root.position.set(-64 * LOGO_SCALE, 64 * LOGO_SCALE, 0);
   root.updateMatrixWorld(true);
 
   return {
@@ -209,21 +132,14 @@ function disposeEnvironmentScene(environmentScene) {
   });
 }
 
-export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, onComplete }) {
+export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComplete }) {
   const mountRef = useRef(null);
-  const readyRef = useRef(ready);
   const onCompleteRef = useRef(onComplete);
-  const finishRef = useRef(null);
   const [visible, setVisible] = useState(true);
   const [fallbackMode, setFallbackMode] = useState(false);
   const [modelReady, setModelReady] = useState(false);
 
-  readyRef.current = ready;
   onCompleteRef.current = onComplete;
-
-  const attemptFinish = useCallback(() => {
-    finishRef.current?.();
-  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -237,13 +153,14 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
     let renderer = null;
     let scene = null;
     let camera = null;
-    let animatedLogo = null;
+    let animatedOm = null;
     let environmentTarget = null;
     let environmentGenerator = null;
-    let logoResources = null;
+    let omResources = null;
     let sweepLight = null;
+    let keyLight = null;
     let modelStartTime = 0;
-    let logoSize = 4.5;
+    let logoSize = 5.8;
     let mountedCanvas = false;
 
     const releaseGraphicsResources = () => {
@@ -253,26 +170,31 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       resizeObserver = null;
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
       resizeHandler = null;
-      if (logoResources) {
-        logoResources.geometries.forEach((geometry) => geometry.dispose());
-        logoResources.materials.forEach((material) => material.dispose());
+
+      if (omResources) {
+        omResources.geometries.forEach((geometry) => geometry.dispose());
+        omResources.materials.forEach((material) => material.dispose());
       }
+
       environmentTarget?.dispose();
       environmentGenerator?.dispose();
+
       if (renderer) {
         renderer.renderLists?.dispose?.();
         renderer.dispose();
         renderer.forceContextLoss?.();
         if (mountedCanvas) renderer.domElement.remove();
       }
+
       renderer = null;
       scene = null;
       camera = null;
-      animatedLogo = null;
-      logoResources = null;
+      animatedOm = null;
+      omResources = null;
       environmentTarget = null;
       environmentGenerator = null;
       sweepLight = null;
+      keyLight = null;
       mountedCanvas = false;
     };
 
@@ -285,7 +207,9 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
     };
 
     const finish = () => {
-      if (finished || disposed || !entranceComplete || !readyRef.current) return;
+      // The page is intentionally not mounted behind this intro. Do not wait
+      // for map readiness here: the map can only start after onComplete fires.
+      if (finished || disposed || !entranceComplete) return;
       finished = true;
       disposeRenderer();
       setVisible(false);
@@ -293,7 +217,6 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
         onCompleteRef.current?.();
       }, 480);
     };
-    finishRef.current = finish;
 
     const startFallback = () => {
       if (disposed || entranceComplete) return;
@@ -303,15 +226,12 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       fallbackTimer = window.setTimeout(() => {
         entranceComplete = true;
         finish();
-      }, reducedMotion ? 650 : FALLBACK_DURATION);
+      }, reducedMotion ? 500 : FALLBACK_DURATION);
     };
 
     if (reducedMotion) {
       startFallback();
-      return () => {
-        finishRef.current = null;
-        disposeRenderer();
-      };
+      return () => disposeRenderer();
     }
 
     try {
@@ -325,38 +245,43 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.24;
       renderer.domElement.className = 'intro-loader__webgl';
       renderer.domElement.setAttribute('aria-hidden', 'true');
+      renderer.domElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        startFallback();
+      }, { once: true });
       mountRef.current?.appendChild(renderer.domElement);
       mountedCanvas = true;
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(35, 1, 0.1, 140);
+      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 140);
       camera.position.set(0, 0, 28);
 
-      const hemisphere = new THREE.HemisphereLight(0xffe6c1, 0x193426, 1.35);
-      scene.add(hemisphere);
+      scene.add(new THREE.HemisphereLight(0xffe9c8, 0x17291e, 1.25));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.48));
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.62);
-      scene.add(ambient);
+      const key = new THREE.DirectionalLight(0xffedc9, 4.8);
+      key.position.set(-4.5, 5.5, 7);
+      scene.add(key);
 
-      const keyLight = new THREE.DirectionalLight(0xffe6bb, 4.2);
-      keyLight.position.set(-3.8, 5.4, 7);
-      scene.add(keyLight);
+      const rim = new THREE.DirectionalLight(0x92b49a, 2.2);
+      rim.position.set(4.5, 1.4, -5);
+      scene.add(rim);
 
-      const rimLight = new THREE.DirectionalLight(0x8cae91, 2.1);
-      rimLight.position.set(4.2, 1.4, -4.5);
-      scene.add(rimLight);
+      const edgeKick = new THREE.DirectionalLight(0xffd27d, 3.5);
+      edgeKick.position.set(-6, -2, 5);
+      scene.add(edgeKick);
 
-      sweepLight = new THREE.PointLight(0xffd58a, 78, 24, 1.7);
-      sweepLight.position.set(-3.8, 2.2, 3.2);
+      sweepLight = new THREE.PointLight(0xffd58a, 95, 25, 1.55);
+      sweepLight.position.set(-6, 2.6, 4.2);
       scene.add(sweepLight);
 
       environmentGenerator = new THREE.PMREMGenerator(renderer);
       environmentGenerator.compileEquirectangularShader?.();
       const environmentScene = new RoomEnvironment();
-      environmentTarget = environmentGenerator.fromScene(environmentScene, 0.04);
+      environmentTarget = environmentGenerator.fromScene(environmentScene, 0.035);
       scene.environment = environmentTarget.texture;
       disposeEnvironmentScene(environmentScene);
 
@@ -366,15 +291,16 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
         const width = Math.max(1, rect.width);
         const height = Math.max(1, rect.height);
         const targetPixels = THREE.MathUtils.clamp(
-          Math.min(width * 0.48, height * 0.34, 230),
+          Math.min(width * 0.48, height * 0.36, 245),
           118,
-          230,
+          245,
         );
 
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
-        camera.position.z = (logoSize * height) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * targetPixels) + 1.1;
-        camera.lookAt(0, 0, 0.22);
+        camera.position.z = (logoSize * height)
+          / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * targetPixels) + 1.4;
+        camera.lookAt(0, 0, 0.42);
         camera.updateProjectionMatrix();
       };
 
@@ -383,56 +309,59 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       resizeHandler = resize;
       window.addEventListener('resize', resize);
 
-      const loadEmblem = async () => {
+      const loadOm = async () => {
         try {
-          const response = await fetch('/ramayana-mark.svg');
-          if (!response.ok) throw new Error('Unable to load the Ramayana emblem.');
+          const response = await fetch('/ramayana-om.svg');
+          if (!response.ok) throw new Error('Unable to load the metallic Om vector.');
           const svgMarkup = await response.text();
           if (disposed) return;
 
-          logoResources = createExtrudedEmblem(svgMarkup);
-          animatedLogo = new THREE.Group();
-          animatedLogo.add(logoResources.root);
-          scene.add(animatedLogo);
+          omResources = createExtrudedOm(svgMarkup);
+          animatedOm = new THREE.Group();
+          animatedOm.add(omResources.root);
+          scene.add(animatedOm);
 
-          const bounds = new THREE.Box3().setFromObject(animatedLogo);
+          const bounds = new THREE.Box3().setFromObject(animatedOm);
           const dimensions = bounds.getSize(new THREE.Vector3());
-          logoSize = Math.max(dimensions.x, dimensions.y, 4.2);
+          logoSize = Math.max(dimensions.x, dimensions.y, 5.3);
 
-          animatedLogo.scale.setScalar(0.76);
-          animatedLogo.position.set(0, 0, -1.35);
-          animatedLogo.rotation.set(-0.14, 0, 0);
+          animatedOm.scale.setScalar(0.72);
+          animatedOm.position.set(0, 0, -2.2);
+          animatedOm.rotation.set(-0.2, -0.28, 0.06);
 
           resize();
           setFallbackMode(false);
           setModelReady(true);
           modelStartTime = performance.now();
 
-          if (frameId) window.cancelAnimationFrame(frameId);
           const renderFrame = (now) => {
             frameId = 0;
-            if (disposed || !renderer || !scene || !camera || !animatedLogo) return;
+            if (disposed || !renderer || !scene || !camera || !animatedOm) return;
 
             const elapsed = now - modelStartTime;
-            const linear = THREE.MathUtils.clamp(elapsed / INTRO_DURATION, 0, 1);
-            const ease = 1 - Math.pow(1 - linear, 3);
+            const progress = THREE.MathUtils.clamp(elapsed / INTRO_DURATION, 0, 1);
+            const ease = 1 - Math.pow(1 - progress, 3);
+            const shine = Math.sin(progress * Math.PI);
 
-            animatedLogo.rotation.y = TWO_PI * ease;
-            animatedLogo.rotation.x = -0.14 * (1 - ease);
-            animatedLogo.rotation.z = 0.035 * Math.sin(linear * Math.PI * 2) * (1 - ease);
-            animatedLogo.position.z = -1.35 * (1 - ease);
-            animatedLogo.scale.setScalar(0.76 + 0.24 * ease);
+            animatedOm.rotation.y = TWO_PI * ease - 0.28 * (1 - ease);
+            animatedOm.rotation.x = -0.2 * (1 - ease);
+            animatedOm.rotation.z = 0.06 * (1 - ease);
+            animatedOm.position.z = -2.2 * (1 - ease);
+            animatedOm.scale.setScalar(0.72 + 0.28 * ease);
 
             if (sweepLight) {
-              sweepLight.position.x = -5.2 + 10.4 * ease;
-              sweepLight.position.y = 2.1 + Math.sin(linear * Math.PI) * 1.3;
-              sweepLight.position.z = 3.2 + Math.sin(linear * Math.PI) * 1.8;
-              sweepLight.intensity = 48 + Math.sin(linear * Math.PI) * 68;
+              sweepLight.position.x = -7 + 14 * ease;
+              sweepLight.position.y = 2.2 + shine * 1.5;
+              sweepLight.position.z = 4.2 + shine * 2.2;
+              sweepLight.intensity = 54 + shine * 82;
+            }
+            if (keyLight) {
+              keyLight.position.x = -4.5 + 9 * ease;
             }
 
             renderer.render(scene, camera);
 
-            if (linear < 1) {
+            if (progress < 1) {
               frameId = window.requestAnimationFrame(renderFrame);
             } else {
               entranceComplete = true;
@@ -440,36 +369,32 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
             }
           };
 
+          // The animation starts only after the actual metallic mesh is ready.
           renderer.render(scene, camera);
           frameId = window.requestAnimationFrame(renderFrame);
         } catch (error) {
           if (!disposed) {
-            console.warn('[Ramayana loader] Falling back to the static emblem.', error);
+            console.warn('[Ramayana loader] Falling back to the static Om mark.', error);
             startFallback();
           }
         }
       };
 
-      loadEmblem();
+      loadOm();
 
       return () => {
-        window.removeEventListener('resize', resize);
-        finishRef.current = null;
-        disposeRenderer();
+        finishRefCleanup();
       };
     } catch (error) {
-      console.warn('[Ramayana loader] WebGL is unavailable; using the static emblem.', error);
+      console.warn('[Ramayana loader] WebGL unavailable; using the static Om mark.', error);
       startFallback();
-      return () => {
-        finishRef.current = null;
-        disposeRenderer();
-      };
+      return () => disposeRenderer();
+    }
+
+    function finishRefCleanup() {
+      disposeRenderer();
     }
   }, [reducedMotion]);
-
-  useEffect(() => {
-    if (ready) attemptFinish();
-  }, [ready, attemptFinish]);
 
   return (
     <AnimatePresence>
@@ -487,7 +412,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
           <div className="intro-loader__aura" />
           <div className="intro-loader__stage" ref={mountRef}>
             {(!modelReady || fallbackMode) && (
-              <img className="intro-loader__fallback" src="/ramayana-mark.svg" alt="Ramayana Journey emblem" />
+              <img className="intro-loader__fallback" src="/ramayana-om.svg" alt="Om symbol" />
             )}
           </div>
           <div className="intro-loader__copy">
