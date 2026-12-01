@@ -69,15 +69,10 @@ export function App() {
     setLanguage(nextLanguage);
   }, [narration.stop, setLanguage]);
 
-  const toggleAutoNarrate = useCallback(() => {
-    if (autoNarrate) {
-      setAutoNarrate(false);
-      narration.stop();
-      return;
-    }
+  const setAutomaticNarration = useCallback((enabled) => {
     narration.stop();
-    setAutoNarrate(true);
-  }, [autoNarrate, narration.stop]);
+    setAutoNarrate(Boolean(enabled));
+  }, [narration.stop]);
 
   const toggleJourney = useCallback(() => {
     if (
@@ -216,8 +211,6 @@ export function App() {
             onOpenAll={() => setLocationsOpen(true)}
             t={t}
             narration={narration}
-            autoNarrate={autoNarrate}
-            onToggleAutoNarrate={toggleAutoNarrate}
           />
 
           <JourneyTimeline
@@ -266,6 +259,8 @@ export function App() {
           t={t}
           volume={narration.volume}
           onVolumeChange={narration.setVolume}
+          autoNarrate={autoNarrate}
+          onAutoNarrateChange={setAutomaticNarration}
         />
       </div>
     </MotionConfig>
