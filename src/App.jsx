@@ -16,10 +16,6 @@ import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDi
 import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
 export function App() {
-  useEffect(() => {
-    document.getElementById('boot-loader')?.remove();
-  }, []);
-
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
@@ -222,7 +218,7 @@ export function App() {
           >
         <header className="topbar">
           <a className="brand-lockup" href="#top" aria-label="Ramayana home" onClick={(event) => event.preventDefault()}>
-            <span className="brand-emblem"><img src="/ramayana-mark.svg" alt="" /></span>
+            <span className="brand-emblem"><img src="/ramayana-om.svg" alt="" /></span>
             <span className="brand-copy"><strong>Ramayana</strong><small>{t('brandTagline')}</small></span>
           </a>
           <div className="topbar-actions">
