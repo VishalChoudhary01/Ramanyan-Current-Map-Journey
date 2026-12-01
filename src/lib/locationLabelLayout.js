@@ -1,0 +1,179 @@
+const COLLISION_GAP = 9;
+const MARKER_CLEARANCE = 12;
+const LABEL_ZOOM_THRESHOLD = 6.25;
+const PLACEMENTS = ['right', 'left', 'top', 'bottom'];
+
+function intersects(a, b, gap = COLLISION_GAP) {
+  return !(
+    a.right + gap <= b.left
+    || a.left >= b.right + gap
+    || a.bottom + gap <= b.top
+    || a.top >= b.bottom + gap
+  );
+}
+
+function getCandidateRect(point, width, height, placement) {
+  const gap = 13;
+  if (placement === 'left') {
+    return { left: point.x - gap - width, top: point.y - height / 2, right: point.x - gap, bottom: point.y + height / 2 };
+  }
+  if (placement === 'top') {
+    return { left: point.x - width / 2, top: point.y - gap - height, right: point.x + width / 2, bottom: point.y - gap };
+  }
+  if (placement === 'bottom') {
+    return { left: point.x - width / 2, top: point.y + gap, right: point.x + width / 2, bottom: point.y + gap + height };
+  }
+  return { left: point.x + gap, top: point.y - height / 2, right: point.x + gap + width, bottom: point.y + height / 2 };
+}
+
+function isInsideViewport(rect, width, height) {
+  return rect.left >= 6 && rect.top >= 6 && rect.right <= width - 6 && rect.bottom <= height - 6;
+}
+
+function getBlockedRectangles(mapHost) {
+  const selectors = [
+    '.location-panel',
+    '.map-intro-card',
+    '.map-tools',
+    '.journey-dock',
+    '.map-legend',
+    '.maplibregl-ctrl',
+  ];
+  const hostRect = mapHost.getBoundingClientRect();
+  const root = mapHost.closest('.atlas-main') || document;
+  return Array.from(root.querySelectorAll(selectors.join(',')))
+    .filter((element) => element.offsetParent !== null)
+    .map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - hostRect.left,
+        top: rect.top - hostRect.top,
+        right: rect.right - hostRect.left,
+        bottom: rect.bottom - hostRect.top,
+      };
+    });
+}
+
+function getLabelDimensions(label) {
+  return {
+    width: Math.max(126, Math.min(194, label.offsetWidth || 170)),
+    height: Math.max(34, label.offsetHeight || 42),
+  };
+}
+
+export function createLocationMarkerGroups(locations) {
+  const groupsByCoordinate = new Map();
+
+  locations.forEach((location, index) => {
+    const key = Number(location.lon).toFixed(6) + ',' + Number(location.lat).toFixed(6);
+    const existing = groupsByCoordinate.get(key);
+    if (existing) {
+      existing.indices.push(index);
+      return;
+    }
+    groupsByCoordinate.set(key, { key, location, indices: [index] });
+  });
+
+  return Array.from(groupsByCoordinate.values());
+}
+
+/**
+ * Places readable labels without moving or hiding the geographical markers.
+ * The active location is laid out first and is never suppressed. Other labels
+ * are progressively revealed as zoom and available screen space permit.
+ */
+export function updateLocationMarkerLabels(map, markerGroups, locations, activeIndex) {
+  if (!map || !markerGroups.length) return;
+
+  const host = map.getContainer();
+  const hostRect = host.getBoundingClientRect();
+  const viewportWidth = hostRect.width;
+  const viewportHeight = hostRect.height;
+  const showRegionalLabels = map.getZoom() >= LABEL_ZOOM_THRESHOLD;
+  const blockers = getBlockedRectangles(host);
+
+  const candidates = markerGroups.map((group) => {
+    const active = group.indices.includes(activeIndex);
+    const displayIndex = active ? activeIndex : group.indices[0];
+    const location = locations[displayIndex];
+    const point = map.project([group.location.lon, group.location.lat]);
+    const pointVisible = point.x >= -24 && point.y >= -24
+      && point.x <= viewportWidth + 24 && point.y <= viewportHeight + 24;
+    const shouldConsider = pointVisible && (active || showRegionalLabels);
+
+    group.element.classList.toggle('is-active', active);
+    group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
+    group.labelName.textContent = group.indices.length > 1 && !active
+      ? group.indices.length + ' story moments'
+      : location.name;
+    group.labelPlace.textContent = '(' + (location.presentDayName || location.region) + ')';
+    group.element.setAttribute('aria-label', group.indices.length > 1
+      ? group.indices.length + ' story moments at ' + location.name + ' (' + (location.presentDayName || location.region) + '). Select to explore.'
+      : location.name + ' (' + (location.presentDayName || location.region) + ')');
+    group.element.title = location.name + ' (' + (location.presentDayName || location.region) + ')';
+    group.element.classList.remove('has-label');
+    group.label.dataset.placement = 'right';
+
+    return {
+      group,
+      point,
+      active,
+      shouldConsider,
+      priority: active ? 10000 : (location.labelPriority === 'high' ? 100 : 0),
+      sortLength: location.name.length + String(location.presentDayName || location.region).length,
+    };
+  });
+
+  candidates.sort((a, b) => (
+    b.priority - a.priority
+    || a.sortLength - b.sortLength
+    || a.point.y - b.point.y
+  ));
+
+  const acceptedLabels = [];
+  const markerObstacles = candidates
+    .filter((item) => item.shouldConsider)
+    .map((item) => ({
+      left: item.point.x - MARKER_CLEARANCE,
+      top: item.point.y - MARKER_CLEARANCE,
+      right: item.point.x + MARKER_CLEARANCE,
+      bottom: item.point.y + MARKER_CLEARANCE,
+      group: item.group,
+    }));
+
+  candidates.forEach(({ group, point, active, shouldConsider }) => {
+    if (!shouldConsider) return;
+
+    const dimensions = getLabelDimensions(group.label);
+    const scored = PLACEMENTS.map((placement) => {
+      const rect = getCandidateRect(point, dimensions.width, dimensions.height, placement);
+      const outside = isInsideViewport(rect, viewportWidth, viewportHeight) ? 0 : 1;
+      const blocked = blockers.reduce((count, blocker) => count + (intersects(rect, blocker, 5) ? 1 : 0), 0);
+      const collision = acceptedLabels.reduce((count, accepted) => count + (intersects(rect, accepted, 5) ? 1 : 0), 0);
+      const coveredMarker = markerObstacles.reduce((count, obstacle) => (
+        obstacle.group === group ? count : count + (intersects(rect, obstacle, 2) ? 1 : 0)
+      ), 0);
+      const preferred = active && placement === 'left' ? -0.2 : 0;
+      return {
+        placement,
+        rect,
+        score: outside * 1000 + blocked * 100 + collision * 100 + coveredMarker * 10 + preferred,
+      };
+    }).sort((a, b) => a.score - b.score);
+
+    const best = scored[0];
+    const collisionFree = best && best.score < 10;
+    if (!active && !collisionFree) return;
+
+    // The active name is mandatory. If the map is very constrained, use the
+    // least obstructed visible side rather than hiding the selected location.
+    const chosen = collisionFree
+      ? best
+      : scored.find((candidate) => isInsideViewport(candidate.rect, viewportWidth, viewportHeight)) || best;
+    if (!chosen) return;
+
+    group.label.dataset.placement = chosen.placement;
+    group.element.classList.add('has-label');
+    acceptedLabels.push(chosen.rect);
+  });
+}

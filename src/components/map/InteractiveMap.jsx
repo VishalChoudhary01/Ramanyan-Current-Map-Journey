@@ -2,57 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttributionControl, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { createMapStyle, initialCamera } from '../../lib/mapStyle.js';
 import { haversineDistanceKm } from '../../lib/routeGeometry.js';
-import { getPresentDayName } from '../../data/locationLabels.js';
+import { createLocationMarkerGroups, updateLocationMarkerLabels } from '../../lib/locationLabelLayout.js';
 import { ThreeRouteLayer } from './ThreeRouteLayer.jsx';
-
-function createMarkerGroups(map, locations) {
-  const zoom = map.getZoom();
-  const clusterRadius = zoom < 6.1 ? 30 : zoom < 8.4 ? 16 : 0;
-  const groups = [];
-
-  locations.forEach((location, index) => {
-    const point = map.project([location.lon, location.lat]);
-    const exactMatch = groups.find((group) => (
-      Math.abs(group.location.lon - location.lon) < 0.000001
-      && Math.abs(group.location.lat - location.lat) < 0.000001
-    ));
-    if (exactMatch) {
-      exactMatch.indices.push(index);
-      return;
-    }
-
-    const nearbyMatch = clusterRadius > 0
-      ? groups.find((group) => Math.hypot(point.x - group.point.x, point.y - group.point.y) <= clusterRadius)
-      : null;
-    if (nearbyMatch) {
-      nearbyMatch.indices.push(index);
-      return;
-    }
-    groups.push({ location, point, indices: [index] });
-  });
-
-  return groups;
-}
-
-function updateMarkerLabel(group, locations, activeIndex, showAllLabels) {
-  const activeMember = group.indices.includes(activeIndex);
-  const displayIndex = activeMember ? activeIndex : group.indices[0];
-  const location = locations[displayIndex];
-  const showLabel = activeMember || (showAllLabels && group.indices.length === 1);
-
-  group.element.classList.toggle('is-active', activeMember);
-  group.element.classList.toggle('has-label', showLabel);
-  group.labelName.textContent = group.indices.length > 1 && !activeMember
-    ? group.indices.length + ' nearby moments'
-    : location.name;
-  group.labelPlace.textContent = group.indices.length > 1 && !activeMember
-    ? 'Zoom in to explore'
-    : '(' + getPresentDayName(location) + ')';
-  group.element.setAttribute('aria-label', group.indices.length > 1
-    ? group.indices.length + ' nearby moments. ' + location.name + ' (' + getPresentDayName(location) + ').'
-    : location.name + ' (' + getPresentDayName(location) + ')');
-  group.element.title = location.name + ' (' + getPresentDayName(location) + ')';
-}
 
 function getCameraFlight(map, previous, target, reducedMotion) {
   const distance = previous ? haversineDistanceKm(previous, target) : 1500;
@@ -72,6 +23,7 @@ function getCameraFlight(map, previous, target, reducedMotion) {
 
   const zoom = distance > 1400 ? 5.85 : distance > 500 ? 6.25 : distance > 120 ? 6.9 : 7.55;
   const duration = reducedMotion ? 0 : distance > 1100 ? 2050 : distance > 300 ? 1700 : 1250;
+
   return {
     method: reducedMotion ? 'easeTo' : 'flyTo',
     options: {
@@ -89,8 +41,16 @@ function getCameraFlight(map, previous, target, reducedMotion) {
 }
 
 export function InteractiveMap({
-  locations, activeIndex, theme, onSelect, onMapReady, navigationRequest,
-  progress, progressRef, isPlaying, reducedMotion,
+  locations,
+  activeIndex,
+  theme,
+  onSelect,
+  onMapReady,
+  navigationRequest,
+  progress,
+  progressRef,
+  isPlaying,
+  reducedMotion,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -98,6 +58,7 @@ export function InteractiveMap({
   const selectRef = useRef(onSelect);
   const activeIndexRef = useRef(activeIndex);
   const previousIndexRef = useRef(0);
+  const layoutFrameRef = useRef(0);
   const [mapInstance, setMapInstance] = useState(null);
   const [mapError, setMapError] = useState('');
 
@@ -106,6 +67,7 @@ export function InteractiveMap({
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined;
+
     const map = new MapLibreMap({
       container: containerRef.current,
       style: createMapStyle(theme),
@@ -124,8 +86,11 @@ export function InteractiveMap({
     mapRef.current = map;
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.on('error', (event) => {
-      if (event?.error?.message) setMapError('Map imagery is temporarily unavailable. You can still explore the journey locations.');
+      if (event?.error?.message) {
+        setMapError('Map imagery is temporarily unavailable. You can still explore the journey locations.');
+      }
     });
+
     map.once('load', () => {
       setMapInstance(map);
       setMapError('');
@@ -134,6 +99,7 @@ export function InteractiveMap({
     });
 
     return () => {
+      window.cancelAnimationFrame(layoutFrameRef.current);
       markersRef.current.forEach(({ marker }) => marker.remove());
       markersRef.current = [];
       map.remove();
@@ -147,18 +113,22 @@ export function InteractiveMap({
     map.setStyle(createMapStyle(theme), { diff: false });
   }, [theme]);
 
-  const updateMarkerStates = useCallback(() => {
-    if (!mapInstance) return;
-    const showAllLabels = mapInstance.getZoom() >= 6.1;
-    markersRef.current.forEach((group) => updateMarkerLabel(group, locations, activeIndexRef.current, showAllLabels));
+  const scheduleLabelLayout = useCallback(() => {
+    if (layoutFrameRef.current) return;
+    layoutFrameRef.current = window.requestAnimationFrame(() => {
+      layoutFrameRef.current = 0;
+      if (!mapInstance) return;
+      updateLocationMarkerLabels(mapInstance, markersRef.current, locations, activeIndexRef.current);
+    });
   }, [locations, mapInstance]);
 
   const rebuildMarkers = useCallback(() => {
     if (!mapInstance) return;
+
     markersRef.current.forEach(({ marker }) => marker.remove());
     markersRef.current = [];
 
-    createMarkerGroups(mapInstance, locations).forEach((group) => {
+    createLocationMarkerGroups(locations).forEach((group) => {
       const element = document.createElement('button');
       element.type = 'button';
       element.className = 'atlas-marker' + (group.indices.length > 1 ? ' atlas-marker--cluster' : '');
@@ -173,8 +143,7 @@ export function InteractiveMap({
       label.append(labelName, labelPlace);
       element.appendChild(label);
 
-      const markerGroup = { ...group, element, labelName, labelPlace };
-      updateMarkerLabel(markerGroup, locations, activeIndexRef.current, mapInstance.getZoom() >= 6.1);
+      const markerGroup = { ...group, element, label, labelName, labelPlace };
 
       element.addEventListener('click', () => {
         const currentPosition = group.indices.indexOf(activeIndexRef.current);
@@ -187,37 +156,50 @@ export function InteractiveMap({
         .addTo(mapInstance);
       markersRef.current.push({ marker, ...markerGroup });
     });
-  }, [locations, mapInstance]);
+
+    scheduleLabelLayout();
+  }, [locations, mapInstance, scheduleLabelLayout]);
 
   useEffect(() => {
     if (!mapInstance) return undefined;
+
     rebuildMarkers();
-    mapInstance.on('zoomend', rebuildMarkers);
-    mapInstance.on('rotateend', rebuildMarkers);
-    mapInstance.on('pitchend', rebuildMarkers);
+    mapInstance.on('move', scheduleLabelLayout);
+    mapInstance.on('resize', scheduleLabelLayout);
+    mapInstance.on('moveend', scheduleLabelLayout);
+
+    const observer = new ResizeObserver(scheduleLabelLayout);
+    observer.observe(mapInstance.getContainer());
+
     return () => {
-      mapInstance.off('zoomend', rebuildMarkers);
-      mapInstance.off('rotateend', rebuildMarkers);
-      mapInstance.off('pitchend', rebuildMarkers);
+      mapInstance.off('move', scheduleLabelLayout);
+      mapInstance.off('resize', scheduleLabelLayout);
+      mapInstance.off('moveend', scheduleLabelLayout);
+      observer.disconnect();
+      window.cancelAnimationFrame(layoutFrameRef.current);
+      layoutFrameRef.current = 0;
       markersRef.current.forEach(({ marker }) => marker.remove());
       markersRef.current = [];
     };
-  }, [mapInstance, rebuildMarkers]);
+  }, [mapInstance, rebuildMarkers, scheduleLabelLayout]);
 
   useEffect(() => {
-    updateMarkerStates();
-  }, [activeIndex, updateMarkerStates]);
+    scheduleLabelLayout();
+  }, [activeIndex, scheduleLabelLayout]);
 
   useEffect(() => {
-    if (!mapInstance || navigationRequest === 0) return;
+    const map = mapInstance;
+    if (!map || navigationRequest === 0) return;
+
     const target = locations[activeIndex];
     if (!target) return;
+
     const previous = locations[previousIndexRef.current];
     previousIndexRef.current = activeIndex;
-    const flight = getCameraFlight(mapInstance, previous, target, reducedMotion);
-    mapInstance.stop();
-    if (flight.method === 'easeTo') mapInstance.easeTo(flight.options);
-    else mapInstance.flyTo(flight.options);
+    const flight = getCameraFlight(map, previous, target, reducedMotion);
+    map.stop();
+    if (flight.method === 'easeTo') map.easeTo(flight.options);
+    else map.flyTo(flight.options);
   }, [mapInstance, navigationRequest, activeIndex, locations, reducedMotion]);
 
   const retryTiles = useCallback(() => {
