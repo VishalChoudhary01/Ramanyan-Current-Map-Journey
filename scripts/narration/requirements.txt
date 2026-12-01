@@ -1,8 +1,7 @@
---extra-index-url https://download.pytorch.org/whl/cu121
-torch>=2.3
-transformers>=4.46
+torch>=2.4
+transformers>=5.0
 accelerate>=1.0
-numpy>=1.26
+snac>=1.2
 soundfile>=0.12
-safetensors>=0.4
-git+https://github.com/huggingface/parler-tts.git
+numpy>=1.26
+huggingface_hub>=0.27
