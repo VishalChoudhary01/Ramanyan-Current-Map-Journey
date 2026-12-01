@@ -48,3 +48,20 @@ test('keeps Hindi text and removes a repeated Hindi event', () => {
   assert.equal(script.includes('यहीं से कथा की शुरुआत होती है।'), true);
   assert.equal(script.split('अयोध्या में श्रीराम का जन्म हुआ।').length - 1, 1);
 });
+
+
+test('keeps events even when their wording overlaps the introduction', () => {
+  const script = buildNarrationScript({
+    name: 'Ayodhya',
+    desc: 'Ayodhya is the ancient kingdom of King Dasharatha.',
+    events: [
+      'The kingdom of King Dasharatha is where Shri Ram grows up.',
+      'Shri Ram is born in Ayodhya.',
+      'Shri Ram is born in Ayodhya.',
+    ],
+  });
+
+  assert.equal(script.includes('The kingdom of King Dasharatha is where Shri Ram grows up.'), true);
+  assert.equal(script.includes('Shri Ram is born in Ayodhya.'), true);
+  assert.equal(script.split('Shri Ram is born in Ayodhya.').length - 1, 1);
+});
