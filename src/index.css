@@ -778,3 +778,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .setting-row--volume input[type="range"] {
   accent-color: var(--saffron);
 }
+
+
+.narration-credit {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-soft);
+  font-size: 7px;
+  line-height: 1.45;
+}
