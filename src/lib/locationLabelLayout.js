@@ -65,7 +65,7 @@ export function createLocationMarkerGroups(locations) {
   const groupsByCoordinate = new Map();
 
   locations.forEach((location, index) => {
-    const key = Number(location.lon).toFixed(6) + ',' + Number(location.lat).toFixed(6);
+    const key = String(location.lon) + ',' + String(location.lat);
     const existing = groupsByCoordinate.get(key);
     if (existing) {
       existing.indices.push(index);
