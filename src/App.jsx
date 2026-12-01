@@ -28,7 +28,6 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
-  const [mapReadyFallback, setMapReadyFallback] = useState(false);
 
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
@@ -156,12 +155,6 @@ export function App() {
     setIntroComplete(true);
   }, []);
 
-  useEffect(() => {
-    if (map) return undefined;
-    const timeout = window.setTimeout(() => setMapReadyFallback(true), 12000);
-    return () => window.clearTimeout(timeout);
-  }, [map]);
-
   const handleFit = useCallback(() => {
     if (!map) return;
     const coordinates = locations.map((location) => [location.lon, location.lat]);
@@ -189,6 +182,7 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (event) => {
       const target = event.target;
+      if (!introComplete) return;
       if (target instanceof HTMLElement && (
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
         || target.isContentEditable
@@ -200,11 +194,28 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelect, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
+  }, [handleSelect, introComplete, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="atlas-app" data-theme={theme}>
+      <AnimatePresence mode="wait">
+        {!introComplete ? (
+          <IntroLoader
+            key="ramayana-intro"
+            reducedMotion={Boolean(reducedMotion)}
+            tagline={t('brandTagline')}
+            subtitle={t('introTitle')}
+            onComplete={handleIntroComplete}
+          />
+        ) : (
+          <motion.div
+            key="ramayana-app"
+            className="atlas-app"
+            data-theme={theme}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.56, ease: 'easeOut' }}
+          >
         <header className="topbar">
           <a className="brand-lockup" href="#top" aria-label="Ramayana home" onClick={(event) => event.preventDefault()}>
             <span className="brand-emblem"><img src="/ramayana-mark.svg" alt="" /></span>
@@ -237,7 +248,6 @@ export function App() {
             onMapReady={handleMapReady}
             navigationRequest={playback.navigationRequest}
             reducedMotion={Boolean(reducedMotion)}
-            showRoutes={introComplete}
             progress={playback.progress}
             progressRef={playback.progressRef}
             isPlaying={playback.isPlaying}
@@ -306,14 +316,6 @@ export function App() {
           <div className="bottom-note"><span>{t('brandTagline')}</span><span>{t('tagline')}</span></div>
         </main>
 
-        <IntroLoader
-          ready={Boolean(map) || mapReadyFallback}
-          reducedMotion={Boolean(reducedMotion)}
-          tagline={t('brandTagline')}
-          subtitle={t('introTitle')}
-          onComplete={handleIntroComplete}
-        />
-
         <AnimatePresence>
           {playback.activeIndex === displayLocations.length - 1 && !playback.isPlaying && playback.navigationRequest > 0 && (
             <motion.div className="completion-toast" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
@@ -346,7 +348,9 @@ export function App() {
           autoNarrate={autoNarrate}
           onAutoNarrateChange={setAutomaticNarration}
         />
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }
