@@ -59,10 +59,7 @@ export function App() {
   useEffect(() => {
     if (!autoNarrate || !playback.isPlaying || !activeLocation) return;
     const expectedKey = String(activeLocation.id) + ':' + language;
-    if (narration.mode === 'auto' && narration.sceneKey === expectedKey) {
-      if (narration.paused) narration.resume();
-      return;
-    }
+    if (narration.mode === 'auto' && narration.sceneKey === expectedKey) return;
     narration.play('auto');
   }, [
     activeLocation?.id,
@@ -117,7 +114,6 @@ export function App() {
         narration.pause();
         playback.setIsPlaying(false);
       } else if (narration.paused) {
-        narration.resume();
         playback.setIsPlaying(true);
       }
       return;
@@ -142,7 +138,6 @@ export function App() {
       }
       return;
     }
-    if (autoNarrate && narration.mode === 'auto' && narration.paused) narration.resume();
     playback.setIsPlaying(true);
   }, [autoNarrate, displayLocations.length, narration.mode, narration.pause, narration.paused, narration.resume, playback.activeIndex, playback.navigate, playback.setIsPlaying, playback.start, playback.isPlaying]);
 
