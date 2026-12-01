@@ -45,7 +45,7 @@ export const messages = {
     recordedNarrationReady: 'Ready to play the full story recording',
     deviceNarrationFallback: 'Recorded narration is not installed yet; using your device voice.',
     narrationTranscript: 'Read the complete narration',
-    narrationCredit: 'Voice narration: Indic-Speak by Bodhan AI / AI4Bharat.',
+    narrationCredit: 'आवाज़: Bodhan AI / AI4Bharat के Indic-Speak से।',
     narrationOn: 'Narration on',
     narrationOff: 'Narration off',
     narrationSetting: 'Finish each story before moving on',
@@ -136,7 +136,7 @@ export const messages = {
     recordedNarrationReady: 'पूरी कथा की रिकॉर्डिंग सुनने के लिए तैयार है',
     deviceNarrationFallback: 'अभी रिकॉर्ड की गई कथा उपलब्ध नहीं है। आपके उपकरण की आवाज़ इस्तेमाल होगी।',
     narrationTranscript: 'पूरी कथा पढ़ें',
-    narrationCredit: 'आवाज़: Bodhan AI / AI4Bharat के Indic-Speak से।
+    narrationCredit: 'आवाज़: Bodhan AI / AI4Bharat के Indic-Speak से।',
     narrationOn: 'आवाज़ चालू',
     narrationOff: 'आवाज़ बंद',
     narrationSetting: 'अगले स्थान पर जाने से पहले पूरी कथा सुनें',
