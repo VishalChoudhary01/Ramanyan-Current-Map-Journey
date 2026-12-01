@@ -21,6 +21,12 @@ export function LocationPanel({
       : narration.paused
         ? t('resumeAudio')
         : t('listen');
+  const listenDisabled = !narration.generatedAudio && !narration.speaking && !narration.paused;
+  const listenIcon = narration.speaking
+    ? <Pause size={14} />
+    : narration.paused
+      ? <Play size={14} />
+      : <Volume2 size={15} />;
 
   return (
     <motion.aside
@@ -30,9 +36,21 @@ export function LocationPanel({
       transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
       aria-label={t('ariaLocationPanel')}
     >
-      <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
-        <span /><ChevronDown size={15} />
-      </button>
+      <div className="panel-mobile-bar">
+        <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
+          <span /><ChevronDown size={15} />
+        </button>
+        <button
+          type="button"
+          className="panel-mobile-listen"
+          onClick={narration.togglePlayback}
+          aria-label={listenLabel}
+          disabled={listenDisabled}
+        >
+          {listenIcon}
+          {listenLabel}
+        </button>
+      </div>
 
       <div className="panel-head">
         <div className="eyebrow-row">
@@ -62,9 +80,9 @@ export function LocationPanel({
             className="story-listen-button"
             onClick={narration.togglePlayback}
             aria-label={listenLabel}
-            disabled={!narration.generatedAudio && !narration.speaking && !narration.paused}
+            disabled={listenDisabled}
           >
-            {narration.speaking ? <Pause size={14} /> : narration.paused ? <Play size={14} /> : <Volume2 size={15} />}
+            {listenIcon}
             {listenLabel}
           </button>
           <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
