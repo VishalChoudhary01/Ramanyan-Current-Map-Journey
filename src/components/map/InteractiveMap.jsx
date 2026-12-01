@@ -106,6 +106,7 @@ export function InteractiveMap({
   progressRef,
   isPlaying,
   reducedMotion,
+  showRoutes = true,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -279,7 +280,7 @@ export function InteractiveMap({
   return (
     <div className="map-frame">
       <div ref={containerRef} className="map-canvas" aria-label="Interactive map of the Ramayana journey" />
-      {mapInstance && <ThreeRouteLayer
+      {mapInstance && showRoutes && <ThreeRouteLayer
         map={mapInstance}
         locations={locations}
         activeIndex={activeIndex}

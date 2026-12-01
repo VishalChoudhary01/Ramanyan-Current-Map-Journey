@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Ramayana Journey Om</title>
+  <desc id="desc">A single polished golden Om symbol with a substantial metallic edge.</desc>
+  <defs>
+    <linearGradient id="faceGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#fff4d2"/>
+      <stop offset=".16" stop-color="#f5d995"/>
+      <stop offset=".34" stop-color="#c18a37"/>
+      <stop offset=".51" stop-color="#ffe8ae"/>
+      <stop offset=".72" stop-color="#a86c22"/>
+      <stop offset=".88" stop-color="#e6bb6c"/>
+      <stop offset="1" stop-color="#fff0c2"/>
+    </linearGradient>
+    <linearGradient id="edgeGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#fff5d7"/>
+      <stop offset=".25" stop-color="#d7a24b"/>
+      <stop offset=".55" stop-color="#744719"/>
+      <stop offset=".78" stop-color="#f2d38c"/>
+      <stop offset="1" stop-color="#96601f"/>
+    </linearGradient>
+  </defs>
+  <path d="M529 744Q473 744 473 804Q473 865 529 865Q585 865 585 804Q585 744 529 744ZM557 599Q489 599 443.0 625.5Q397 652 368.5 695.5Q340 739 326 792L408 818Q423 765 452.0 737.0Q481 709 530 709Q582 709 610.0 740.0Q638 771 648 827L785 794Q774 739 746.0 695.0Q718 651 671.5 625.0Q625 599 557 599ZM331 0Q233 0 164.0 73.5Q95 147 42 303L111 329Q147 233 189.5 187.5Q232 142 288 142Q326 142 349.5 164.0Q373 186 373 222Q373 252 357 280Q327 263 285 246L214 379Q296 405 334.5 428.0Q373 451 373 474Q373 502 336 502Q315 502 284.5 492.0Q254 482 218 463L148 603Q211 634 279 634Q321 634 357.5 614.5Q394 595 421 563Q442 537 454.0 504.0Q466 471 466 434Q466 386 440 348Q466 357 483.0 380.0Q500 403 514.5 431.0Q529 459 545.5 485.5Q562 512 586.5 529.5Q611 547 649 547Q689 547 725.5 523.0Q762 499 790 460Q817 422 833.5 374.0Q850 326 850 275Q850 189 811.0 137.0Q772 85 707 85Q653 85 609.0 117.0Q565 149 531 201L584 247Q602 231 618.5 222.5Q635 214 655 214Q695 214 717.5 250.0Q740 286 740 335Q740 372 727.5 396.0Q715 420 693 420Q673 420 659.0 403.5Q645 387 632.0 362.0Q619 337 603.0 312.5Q587 288 562.5 271.5Q538 255 500 255Q475 255 450 263Q452 260 454 257Q489 204 489 142Q489 80 444.5 40.0Q400 0 331 0Z" transform="translate(9.345664739884397 117) scale(0.12254335260115606 -0.12254335260115606)" fill="url(#faceGold)" stroke="url(#edgeGold)" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

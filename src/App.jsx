@@ -13,6 +13,7 @@ import { LocationPanel } from './components/journey/LocationPanel.jsx';
 import { JourneyTimeline } from './components/journey/JourneyTimeline.jsx';
 import { AllLocationsDialog } from './components/overlays/AllLocationsDialog.jsx';
 import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDialog.jsx';
+import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
 export function App() {
   const reducedMotion = useReducedMotion();
@@ -26,6 +27,7 @@ export function App() {
   const [locationsOpen, setLocationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
+  const [introComplete, setIntroComplete] = useState(false);
 
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
@@ -149,6 +151,10 @@ export function App() {
     setMap(instance);
   }, []);
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroComplete(true);
+  }, []);
+
   const handleFit = useCallback(() => {
     if (!map) return;
     const coordinates = locations.map((location) => [location.lon, location.lat]);
@@ -176,6 +182,7 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (event) => {
       const target = event.target;
+      if (!introComplete) return;
       if (target instanceof HTMLElement && (
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
         || target.isContentEditable
@@ -187,14 +194,31 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelect, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
+  }, [handleSelect, introComplete, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="atlas-app" data-theme={theme}>
+      <AnimatePresence mode="wait">
+        {!introComplete ? (
+          <IntroLoader
+            key="ramayana-intro"
+            reducedMotion={Boolean(reducedMotion)}
+            tagline={t('brandTagline')}
+            subtitle={t('introTitle')}
+            onComplete={handleIntroComplete}
+          />
+        ) : (
+          <motion.div
+            key="ramayana-app"
+            className="atlas-app"
+            data-theme={theme}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.56, ease: 'easeOut' }}
+          >
         <header className="topbar">
           <a className="brand-lockup" href="#top" aria-label="Ramayana home" onClick={(event) => event.preventDefault()}>
-            <span className="brand-emblem"><img src="/ramayana-mark.svg" alt="" /></span>
+            <span className="brand-emblem"><img src="/ramayana-om.svg" alt="" /></span>
             <span className="brand-copy"><strong>Ramayana</strong><small>{t('brandTagline')}</small></span>
           </a>
           <div className="topbar-actions">
@@ -324,7 +348,9 @@ export function App() {
           autoNarrate={autoNarrate}
           onAutoNarrateChange={setAutomaticNarration}
         />
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }
