@@ -28,7 +28,7 @@ function splitSpeechText(text, maxLength = 220) {
     }
 
     // Keep sentence boundaries as distinct speech units for natural pacing.
-    if (current && /[.!?।॥]$/u.test(sentence) && !chunks.includes(current)) {
+    if (current && /[.!?।॥]$/u.test(sentence)) {
       chunks.push(current);
       current = '';
     }
