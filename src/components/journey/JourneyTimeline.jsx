@@ -59,7 +59,8 @@ export function JourneyTimeline({
               ref={active ? activeStopRef : undefined}
               className={'stage-stop' + (active ? ' is-active' : '') + (complete ? ' is-complete' : '')}
               onClick={() => onSelectChapter(chapter.start)}
-              aria-current={active ? 'step' : undefined}\n              title={chapter.title}
+              aria-current={active ? 'step' : undefined}
+              title={chapter.title}
               aria-label={chapter.title}
             >
               <span className="stage-node"><span /></span>
