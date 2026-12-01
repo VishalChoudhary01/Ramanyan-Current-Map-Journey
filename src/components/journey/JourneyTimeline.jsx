@@ -88,6 +88,15 @@ export function JourneyTimeline({
           {speed.toFixed(speed % 1 ? 2 : 0)}× <span>·</span> {t('settings')}
         </button>
       </div>
+      <div className="dock-attribution" aria-label="Map data credits">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          © OpenStreetMap contributors
+        </a>
+        <span aria-hidden="true">·</span>
+        <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
+          © OpenMapTiles
+        </a>
+      </div>
     </div>
   );
 }
