@@ -101,14 +101,15 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       && point.x <= viewportWidth + 24 && point.y <= viewportHeight + 24;
     const shouldConsider = pointVisible && (active || showRegionalLabels);
 
+    // map.project() uses the map container's top-left as its origin. These
+    // buttons are direct children of that same container, alongside the route
+    // canvas, so both layers stay locked to the exact same geographic point.
+    group.element.style.left = point.x + 'px';
+    group.element.style.top = point.y + 'px';
+    group.element.style.zIndex = active ? '30' : '4';
     group.element.classList.toggle('is-active', active);
     group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
     group.element.toggleAttribute('aria-current', active);
-    const markerWrapper = group.element.parentElement;
-    if (markerWrapper?.classList.contains('maplibregl-marker')) {
-      markerWrapper.classList.toggle('atlas-marker-wrapper--active', active);
-      markerWrapper.style.zIndex = active ? '30' : '4';
-    }
     group.labelName.textContent = group.indices.length > 1 && !active
       ? group.indices.length + ' story moments'
       : location.name;

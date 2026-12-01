@@ -645,3 +645,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid var(--saffron);
   outline-offset: 4px;
 }
+
+
+/* Shared map-pixel overlay: the Three.js route and HTML location pins use
+   map.project() coordinates relative to .map-canvas. Keep them as siblings. */
+.map-canvas {
+  isolation: isolate;
+}
+.three-route-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-route);
+  pointer-events: none;
+}
+.atlas-marker {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+  transform: translate3d(0, 0, 0) translate(-50%, -50%);
+  z-index: var(--z-markers);
+  pointer-events: auto;
+}
+.atlas-marker.is-active {
+  z-index: 30 !important;
+}

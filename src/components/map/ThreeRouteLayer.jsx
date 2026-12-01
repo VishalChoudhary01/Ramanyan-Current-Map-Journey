@@ -135,10 +135,10 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
   useEffect(() => {
     if (!map) return undefined;
     const host = map.getContainer();
-    // MapLibre places HTML markers inside its canvas container. Keep the
-    // Three.js route canvas in that same stacking context so marker DOM nodes
-    // can reliably render above it (their z-index is higher).
-    const overlayHost = map.getCanvasContainer();
+    // Route geometry and HTML location points must share one pixel origin.
+    // map.project() returns coordinates relative to getContainer(), so render
+    // the Three.js canvas and marker buttons as siblings in that same container.
+    const overlayHost = host;
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     renderer.setClearColor(0x000000, 0);

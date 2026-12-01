@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AttributionControl, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { AttributionControl, Map as MapLibreMap } from 'maplibre-gl';
 import { createMapStyle, initialCamera } from '../../lib/mapStyle.js';
 import { haversineDistanceKm } from '../../lib/routeGeometry.js';
 import { createLocationMarkerGroups, updateLocationMarkerLabels } from '../../lib/locationLabelLayout.js';
@@ -155,7 +155,7 @@ export function InteractiveMap({
 
     return () => {
       window.cancelAnimationFrame(layoutFrameRef.current);
-      markersRef.current.forEach(({ marker }) => marker.remove());
+      markersRef.current.forEach(({ element }) => element.remove());
       markersRef.current = [];
       map.remove();
       mapRef.current = null;
@@ -180,7 +180,7 @@ export function InteractiveMap({
   const rebuildMarkers = useCallback(() => {
     if (!mapInstance) return;
 
-    markersRef.current.forEach(({ marker }) => marker.remove());
+    markersRef.current.forEach(({ element }) => element.remove());
     markersRef.current = [];
 
     createLocationMarkerGroups(locations).forEach((group) => {
@@ -200,16 +200,22 @@ export function InteractiveMap({
 
       const markerGroup = { ...group, element, label, labelName, labelPlace };
 
-      element.addEventListener('click', () => {
+      element.addEventListener('pointerdown', (event) => {
+        event.stopPropagation();
+      });
+      element.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
         const currentPosition = group.indices.indexOf(activeIndexRef.current);
         const nextPosition = currentPosition >= 0 ? (currentPosition + 1) % group.indices.length : 0;
         selectRef.current?.(group.indices[nextPosition], { manual: true, fly: true });
       });
 
-      const marker = new Marker({ element, anchor: 'center' })
-        .setLngLat([group.location.lon, group.location.lat])
-        .addTo(mapInstance);
-      markersRef.current.push({ marker, ...markerGroup });
+      // Keep HTML points in the same map-container pixel space as the
+      // Three.js route overlay. Their position is refreshed from map.project()
+      // during every map movement, so the point cannot drift from its route.
+      mapInstance.getContainer().appendChild(element);
+      markersRef.current.push(markerGroup);
     });
 
     scheduleLabelLayout();
@@ -233,7 +239,7 @@ export function InteractiveMap({
       observer.disconnect();
       window.cancelAnimationFrame(layoutFrameRef.current);
       layoutFrameRef.current = 0;
-      markersRef.current.forEach(({ marker }) => marker.remove());
+      markersRef.current.forEach(({ element }) => element.remove());
       markersRef.current = [];
     };
   }, [mapInstance, rebuildMarkers, scheduleLabelLayout]);
