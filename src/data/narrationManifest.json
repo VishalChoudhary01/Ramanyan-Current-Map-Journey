@@ -1,6 +1,171 @@
 {
   "version": 2,
-  "items": {},
+  "items": {
+    "0": {
+      "en": "/audio/narration/en/0.mp3",
+      "hi": "/audio/narration/hi/0.mp3"
+    },
+    "1": {
+      "en": "/audio/narration/en/1.mp3",
+      "hi": "/audio/narration/hi/1.mp3"
+    },
+    "2": {
+      "en": "/audio/narration/en/2.mp3",
+      "hi": "/audio/narration/hi/2.mp3"
+    },
+    "3": {
+      "en": "/audio/narration/en/3.mp3",
+      "hi": "/audio/narration/hi/3.mp3"
+    },
+    "4": {
+      "en": "/audio/narration/en/4.mp3",
+      "hi": "/audio/narration/hi/4.mp3"
+    },
+    "5": {
+      "en": "/audio/narration/en/5.mp3",
+      "hi": "/audio/narration/hi/5.mp3"
+    },
+    "6": {
+      "en": "/audio/narration/en/6.mp3",
+      "hi": "/audio/narration/hi/6.mp3"
+    },
+    "7": {
+      "en": "/audio/narration/en/7.mp3",
+      "hi": "/audio/narration/hi/7.mp3"
+    },
+    "8": {
+      "en": "/audio/narration/en/8.mp3",
+      "hi": "/audio/narration/hi/8.mp3"
+    },
+    "9": {
+      "en": "/audio/narration/en/9.mp3",
+      "hi": "/audio/narration/hi/9.mp3"
+    },
+    "10": {
+      "en": "/audio/narration/en/10.mp3",
+      "hi": "/audio/narration/hi/10.mp3"
+    },
+    "11": {
+      "en": "/audio/narration/en/11.mp3",
+      "hi": "/audio/narration/hi/11.mp3"
+    },
+    "12": {
+      "en": "/audio/narration/en/12.mp3",
+      "hi": "/audio/narration/hi/12.mp3"
+    },
+    "13": {
+      "en": "/audio/narration/en/13.mp3",
+      "hi": "/audio/narration/hi/13.mp3"
+    },
+    "14": {
+      "en": "/audio/narration/en/14.mp3",
+      "hi": "/audio/narration/hi/14.mp3"
+    },
+    "15": {
+      "en": "/audio/narration/en/15.mp3",
+      "hi": "/audio/narration/hi/15.mp3"
+    },
+    "16": {
+      "en": "/audio/narration/en/16.mp3",
+      "hi": "/audio/narration/hi/16.mp3"
+    },
+    "17": {
+      "en": "/audio/narration/en/17.mp3",
+      "hi": "/audio/narration/hi/17.mp3"
+    },
+    "18": {
+      "en": "/audio/narration/en/18.mp3",
+      "hi": "/audio/narration/hi/18.mp3"
+    },
+    "19": {
+      "en": "/audio/narration/en/19.mp3",
+      "hi": "/audio/narration/hi/19.mp3"
+    },
+    "20": {
+      "en": "/audio/narration/en/20.mp3",
+      "hi": "/audio/narration/hi/20.mp3"
+    },
+    "21": {
+      "en": "/audio/narration/en/21.mp3",
+      "hi": "/audio/narration/hi/21.mp3"
+    },
+    "22": {
+      "en": "/audio/narration/en/22.mp3",
+      "hi": "/audio/narration/hi/22.mp3"
+    },
+    "23": {
+      "en": "/audio/narration/en/23.mp3",
+      "hi": "/audio/narration/hi/23.mp3"
+    },
+    "24": {
+      "en": "/audio/narration/en/24.mp3",
+      "hi": "/audio/narration/hi/24.mp3"
+    },
+    "25": {
+      "en": "/audio/narration/en/25.mp3",
+      "hi": "/audio/narration/hi/25.mp3"
+    },
+    "26": {
+      "en": "/audio/narration/en/26.mp3",
+      "hi": "/audio/narration/hi/26.mp3"
+    },
+    "27": {
+      "en": "/audio/narration/en/27.mp3",
+      "hi": "/audio/narration/hi/27.mp3"
+    },
+    "28": {
+      "en": "/audio/narration/en/28.mp3",
+      "hi": "/audio/narration/hi/28.mp3"
+    },
+    "29": {
+      "en": "/audio/narration/en/29.mp3",
+      "hi": "/audio/narration/hi/29.mp3"
+    },
+    "30": {
+      "en": "/audio/narration/en/30.mp3",
+      "hi": "/audio/narration/hi/30.mp3"
+    },
+    "31": {
+      "en": "/audio/narration/en/31.mp3",
+      "hi": "/audio/narration/hi/31.mp3"
+    },
+    "32": {
+      "en": "/audio/narration/en/32.mp3",
+      "hi": "/audio/narration/hi/32.mp3"
+    },
+    "33": {
+      "en": "/audio/narration/en/33.mp3",
+      "hi": "/audio/narration/hi/33.mp3"
+    },
+    "34": {
+      "en": "/audio/narration/en/34.mp3",
+      "hi": "/audio/narration/hi/34.mp3"
+    },
+    "35": {
+      "en": "/audio/narration/en/35.mp3",
+      "hi": "/audio/narration/hi/35.mp3"
+    },
+    "36": {
+      "en": "/audio/narration/en/36.mp3",
+      "hi": "/audio/narration/hi/36.mp3"
+    },
+    "37": {
+      "en": "/audio/narration/en/37.mp3",
+      "hi": "/audio/narration/hi/37.mp3"
+    },
+    "38": {
+      "en": "/audio/narration/en/38.mp3",
+      "hi": "/audio/narration/hi/38.mp3"
+    },
+    "39": {
+      "en": "/audio/narration/en/39.mp3",
+      "hi": "/audio/narration/hi/39.mp3"
+    },
+    "40": {
+      "en": "/audio/narration/en/40.mp3",
+      "hi": "/audio/narration/hi/40.mp3"
+    }
+  },
   "engine": "edge-tts-microsoft-neural",
   "voices": {
     "en": "en-IN-NeerjaNeural",
