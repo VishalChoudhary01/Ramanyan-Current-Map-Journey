@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { locations } from '../data/locations.js';
 
-export function useJourneyPlayback({ initialStopDuration = 4200 } = {}) {
+export function useJourneyPlayback({ initialStopDuration = 4200, holdPlayback = false } = {}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -58,7 +58,7 @@ export function useJourneyPlayback({ initialStopDuration = 4200 } = {}) {
   }, [activeIndex, commitProgress, isPlaying, navigationRequest, start]);
 
   useEffect(() => {
-    if (!isPlaying) return undefined;
+    if (!isPlaying || holdPlayback) return undefined;
 
     if (activeIndex >= locations.length - 1) {
       setIsPlaying(false);
@@ -97,7 +97,7 @@ export function useJourneyPlayback({ initialStopDuration = 4200 } = {}) {
 
     frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [activeIndex, commitProgress, duration, isPlaying]);
+  }, [activeIndex, commitProgress, duration, holdPlayback, isPlaying]);
 
   return {
     activeIndex,
