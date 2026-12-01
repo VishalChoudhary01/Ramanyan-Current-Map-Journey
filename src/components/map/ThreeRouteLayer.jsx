@@ -212,7 +212,9 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       const state = latestRef.current;
       const completed = getCompletedEdgeKeys(journeyLegs, state.activeIndex, locations);
       const activeLeg = findJourneyLeg(journeyLegs, state.activeIndex);
-      const active = getLegEdgeKeys(activeLeg, locations);
+      const active = activeLeg?.waypointIds.length === 2
+        ? getLegEdgeKeys(activeLeg, locations)
+        : new Set();
 
       ribbons.forEach(({ segment, halo, core }) => {
         const isComplete = completed.has(segment.coordinateEdgeKey);
@@ -224,7 +226,7 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       lastStyledIndex = state.activeIndex;
     };
 
-    const drawParticle = (time = 0) => {
+    const drawParticle = () => {
       const state = latestRef.current;
       const liveProgress = state.progressRef?.current ?? state.progress ?? 0;
       const leg = findJourneyLeg(journeyLegs, state.activeIndex);
@@ -261,7 +263,7 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       if (disposed || document.visibilityState === 'hidden') return;
       updateRouteGeometry();
       if (lastStyledIndex !== latestRef.current.activeIndex) updateRouteAppearance();
-      drawParticle(time);
+      drawParticle();
       renderer.render(scene, camera);
       if (latestRef.current.isPlaying && !latestRef.current.reducedMotion) {
         rafId = window.requestAnimationFrame(render);
