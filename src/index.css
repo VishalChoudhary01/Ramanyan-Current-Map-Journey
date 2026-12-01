@@ -1019,3 +1019,138 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     text-overflow: ellipsis;
   }
 }
+
+
+/* Responsive journey dock: keep the chapter rail scrollable and the controls
+   reachable without shrinking the story timeline into unreadable columns. */
+@media (max-width: 900px) {
+  .journey-dock {
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    min-height: 0;
+    padding: 10px 12px 9px;
+  }
+  .location-panel {
+    bottom: 150px;
+  }
+  .map-tools {
+    right: 12px;
+  }
+  .map-legend {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .journey-dock {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 9px 10px 8px;
+    min-height: 0;
+  }
+  .dock-topline {
+    align-items: center;
+    min-width: 0;
+  }
+  .dock-title-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .dock-title-wrap strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .dock-meta {
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: 7px;
+  }
+  .stage-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(78px, 1fr);
+    grid-template-columns: none;
+    gap: 2px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 3px 7px;
+  }
+  .stage-stop {
+    min-height: 37px;
+    scroll-snap-align: center;
+    padding-right: 5px;
+  }
+  .stage-name {
+    max-width: 100%;
+    font-size: 8px;
+  }
+  .stage-count {
+    font-size: 7px;
+  }
+  .dock-controls {
+    display: grid;
+    grid-template-columns: auto minmax(42px, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .dock-play {
+    min-height: 30px;
+    gap: 6px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .speed-button {
+    min-height: 30px;
+    padding: 0 4px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .location-panel {
+    bottom: calc(116px + env(safe-area-inset-bottom));
+    max-height: min(56vh, 470px);
+  }
+  .location-panel.is-expanded {
+    height: min(56vh, 470px);
+  }
+  .completion-toast {
+    bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 390px) {
+  .journey-dock {
+    padding: 8px 9px 7px;
+  }
+  .dock-kicker {
+    font-size: 5px;
+    letter-spacing: 1px;
+  }
+  .dock-title-wrap strong {
+    font-size: 10px;
+  }
+  .dock-meta {
+    font-size: 6px;
+  }
+  .stage-track {
+    grid-auto-columns: 76px;
+  }
+  .dock-controls {
+    gap: 7px;
+  }
+  .dock-play {
+    font-size: 7px;
+  }
+  .speed-button {
+    font-size: 7px;
+  }
+  .location-panel {
+    bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+}
