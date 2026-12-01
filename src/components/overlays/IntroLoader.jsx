@@ -325,12 +325,13 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
           const dimensions = bounds.getSize(new THREE.Vector3());
           logoSize = Math.max(dimensions.x, dimensions.y, 5.3);
 
-          // Begin near the camera so the symbol feels like it is arriving
-          // from the viewer's space, then travel back to its natural size.
-          const approachDepth = Math.max(12, camera.position.z * 0.42);
-          animatedOm.scale.setScalar(1.12);
-          animatedOm.position.set(0, 0, approachDepth);
-          animatedOm.rotation.set(-0.42, -0.48, 0.075);
+          // Start oversized at the exact final center point. The scale,
+          // rotation and light sweep together create the "coming forward"
+          // feeling without translating the Om away from its resting position.
+          const startingScale = 1.42;
+          animatedOm.scale.setScalar(startingScale);
+          animatedOm.position.set(0, 0, 0);
+          animatedOm.rotation.set(-0.055, 0, 0.028);
 
           resize();
           setFallbackMode(false);
@@ -343,23 +344,33 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
 
             const elapsed = now - modelStartTime;
             const progress = THREE.MathUtils.clamp(elapsed / INTRO_DURATION, 0, 1);
-            const ease = 1 - Math.pow(1 - progress, 3);
+            const rotationEase = 1 - Math.pow(1 - progress, 2.7);
             const shine = Math.sin(progress * Math.PI);
+            const finalEdgeGlint = Math.pow(progress, 12);
 
-            animatedOm.rotation.y = -0.48 + (TWO_PI + 0.48) * ease;
-            animatedOm.rotation.x = -0.42 * (1 - ease);
-            animatedOm.rotation.z = 0.075 * (1 - ease);
-            animatedOm.position.z = approachDepth * (1 - ease);
-            animatedOm.scale.setScalar(1.12 - 0.12 * ease);
+            // One complete Y-axis revolution. The Om stays centered while
+            // shrinking from an oversized foreground read to exactly 100%.
+            // A tiny, rapidly damped scale oscillation gives the final landing
+            // a physical settle without changing its final resting size.
+            const settlingScale = 1
+              + 0.42 * Math.pow(1 - progress, 2.25)
+              + 0.018 * Math.sin(progress * Math.PI * 5) * (1 - progress);
+
+            animatedOm.rotation.y = TWO_PI * rotationEase;
+            animatedOm.rotation.x = -0.055 * (1 - rotationEase);
+            animatedOm.rotation.z = 0.028 * (1 - rotationEase);
+            animatedOm.position.set(0, 0, 0);
+            animatedOm.scale.setScalar(settlingScale);
 
             if (sweepLight) {
-              sweepLight.position.x = -7 + 14 * ease;
+              sweepLight.position.x = -7 + 14 * rotationEase;
               sweepLight.position.y = 2.2 + shine * 1.5;
               sweepLight.position.z = 4.2 + shine * 2.2;
-              sweepLight.intensity = 54 + shine * 82;
+              sweepLight.intensity = 42 + shine * 88 + finalEdgeGlint * 38;
             }
             if (keyLight) {
-              keyLight.position.x = -4.5 + 9 * ease;
+              keyLight.position.x = -4.5 + 9 * rotationEase;
+              keyLight.intensity = 4.8 + finalEdgeGlint * 1.5;
             }
 
             renderer.render(scene, camera);
