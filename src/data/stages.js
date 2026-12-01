@@ -39,7 +39,9 @@ export const journeyLegs = Array.from({ length: locations.length - 1 }, (_, from
     return { fromIndex, toIndex: 20, waypointIds: [19, 18, 17, 16, 20], color: '#c58a4d', label: 'Return to the southern army' };
   }
   if (fromIndex === 39) {
-    return { fromIndex, toIndex: 40, waypointIds: [39, 38, 40], color: '#5c9891', label: "Continue to Lava's northern capital" };
+    // The sons' destinations are two separate branches from Ayodhya, not a
+    // continuous route from one capital to the other.
+    return { fromIndex, toIndex: 40, waypointIds: [38, 40], color: '#5c9891', label: "Show Lava's separate northern route" };
   }
   let color = '#c58a4d';
   if (fromIndex >= 16 && fromIndex <= 18) color = '#5c9891';
