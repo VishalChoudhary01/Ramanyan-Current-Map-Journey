@@ -8,6 +8,14 @@ import { hindiLocations } from '../../src/i18n/hindiContent.js';
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const outputPath = resolve(projectRoot, 'scripts/narration/output/narration-scripts.json');
 
+const missingHindi = locations
+  .filter((location) => !hindiLocations[location.id])
+  .map((location) => location.id);
+
+if (missingHindi.length) {
+  throw new Error(`Hindi narration is missing for location IDs: ${missingHindi.join(', ')}`);
+}
+
 const scripts = Object.fromEntries(locations.map((location) => {
   const hindiLocation = {
     ...location,
@@ -19,6 +27,14 @@ const scripts = Object.fromEntries(locations.map((location) => {
     hi: buildNarrationScript(hindiLocation),
   }];
 }));
+
+const incomplete = Object.entries(scripts)
+  .filter(([, translations]) => !translations.en.trim() || !translations.hi.trim())
+  .map(([locationId]) => locationId);
+
+if (incomplete.length) {
+  throw new Error(`Empty narration scripts for location IDs: ${incomplete.join(', ')}`);
+}
 
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, JSON.stringify({
