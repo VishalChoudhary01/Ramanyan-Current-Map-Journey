@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { chapters } from '../../data/stages.js';
 
@@ -15,6 +16,15 @@ export function JourneyTimeline({
   const activeChapter = chapters.find((chapter) => (
     activeIndex >= chapter.start && activeIndex <= chapter.end
   )) || chapters[0];
+  const activeStopRef = useRef(null);
+
+  useEffect(() => {
+    activeStopRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }, [activeChapter.id]);
 
   return (
     <div className="journey-dock">
@@ -46,6 +56,7 @@ export function JourneyTimeline({
             <button
               type="button"
               key={chapter.id}
+              ref={active ? activeStopRef : undefined}
               className={'stage-stop' + (active ? ' is-active' : '') + (complete ? ' is-complete' : '')}
               onClick={() => onSelectChapter(chapter.start)}
               aria-current={active ? 'step' : undefined}
