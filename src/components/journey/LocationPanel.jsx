@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronLeft, ChevronRight, MapPin, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MapPin, Sparkles } from 'lucide-react';
 import { chapters } from '../../data/stages.js';
 import { getPresentDayName } from '../../data/locationLabels.js';
 
@@ -47,6 +47,17 @@ export function LocationPanel({ location, index, total, onPrevious, onNext, expa
         <ul className="event-list">{location.events.map((event) => <li key={event}>{event}</li>)}</ul>
         <div className="content-heading geography-heading">About this location</div>
         <p className="confidence-note">{location.confidence}</p>
+        {location.sources?.length > 0 && (
+          <div className="source-references">
+            <div className="content-heading">Textual and geographical references</div>
+            {location.sources.map((source) => (
+              <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
+                <span>{source.label}</span>
+                <ExternalLink size={11} />
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="panel-footer">

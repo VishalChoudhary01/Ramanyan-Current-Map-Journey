@@ -13,6 +13,7 @@
 :root {
   color-scheme: light;
   --app-bg: #ede9df;
+  --map-underlay: #e9e6dc;
   --surface: #faf8f1;
   --surface-raised: #fffdf8;
   --surface-soft: #f1ede3;
@@ -51,6 +52,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --app-bg: #101914;
+  --map-underlay: #17211b;
   --surface: #19251e;
   --surface-raised: #202e26;
   --surface-soft: #24342a;
@@ -97,7 +99,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .atlas-main { position: relative; min-height: 0; overflow: hidden; isolation: isolate; background: var(--app-bg); }
 .map-frame, .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.map-frame { z-index: var(--z-map); background: #deded3; }
+.map-frame { z-index: var(--z-map); background: var(--map-underlay); }
 .map-canvas { z-index: 1; }
 .three-route-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: var(--z-route); pointer-events: none; }
 .maplibregl-canvas { outline: none; }
@@ -686,4 +688,60 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .atlas-marker.is-active {
   opacity: 1;
+}
+
+
+/* Keep the 13 chapter stops data-driven while preserving horizontal scroll on
+   narrow layouts instead of squeezing the new Uttara Kanda chapters. */
+.stage-track {
+  grid-template-columns: repeat(var(--chapter-count, 8), minmax(86px, 1fr));
+}
+@media (max-width: 700px) {
+  .stage-track {
+    grid-template-columns: repeat(var(--chapter-count, 8), 94px);
+  }
+}
+@media (max-width: 390px) {
+  .stage-track {
+    grid-template-columns: repeat(var(--chapter-count, 8), 90px);
+  }
+}
+
+/* Newly added routes remain distinct in the map legend in both themes. */
+.legend-sita,
+.legend-legacy {
+  width: 20px;
+  height: 0;
+  flex: 0 0 auto;
+}
+.legend-sita { border-top: 2px solid #bd8a7e; }
+.legend-legacy { border-top: 2px solid #8f9e79; }
+
+/* Textual and geographical references are displayed in the selected story panel. */
+.source-references {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.source-references .content-heading {
+  margin: 0 0 1px;
+}
+.source-references a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.source-references a:hover {
+  color: var(--saffron);
+}
+.source-references a svg {
+  flex: 0 0 auto;
 }

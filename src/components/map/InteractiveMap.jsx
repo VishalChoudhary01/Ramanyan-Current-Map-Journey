@@ -114,6 +114,7 @@ export function InteractiveMap({
   const activeIndexRef = useRef(activeIndex);
   const previousIndexRef = useRef(0);
   const layoutFrameRef = useRef(0);
+  const appliedThemeRef = useRef(theme);
   const [mapInstance, setMapInstance] = useState(null);
   const [mapError, setMapError] = useState('');
 
@@ -139,6 +140,7 @@ export function InteractiveMap({
     });
 
     mapRef.current = map;
+    appliedThemeRef.current = theme;
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.on('error', (event) => {
       if (event?.error?.message) {
@@ -164,7 +166,13 @@ export function InteractiveMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map || appliedThemeRef.current === theme) return;
+
+    // setStyle is safe while the initial style is loading. MapLibre keeps the
+    // camera, while route ribbons and direct-child location markers remain
+    // in the same map-container pixel plane driven by map.project().
+    appliedThemeRef.current = theme;
+    setMapError('');
     map.setStyle(createMapStyle(theme), { diff: false });
   }, [theme]);
 

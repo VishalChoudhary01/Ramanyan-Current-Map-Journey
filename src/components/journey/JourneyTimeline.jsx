@@ -10,6 +10,7 @@ export function JourneyTimeline({
   onTogglePlayback,
   speed,
   onOpenSettings,
+  totalLocations,
 }) {
   const activeChapter = chapters.find((chapter) => (
     activeIndex >= chapter.start && activeIndex <= chapter.end
@@ -23,17 +24,17 @@ export function JourneyTimeline({
           <strong>Follow the story, one chapter at a time</strong>
         </div>
         <div className="dock-meta">
-          <span>{String(activeIndex + 1).padStart(2, '0')} <i>/ 30 locations</i></span>
+          <span>{String(activeIndex + 1).padStart(2, '0')} <i>/ {totalLocations} locations</i></span>
           <span className="dock-divider" />
           {activeChapter.shortTitle}
         </div>
       </div>
 
-      <div className="stage-track" role="group" aria-label="Journey chapters">
+      <div className="stage-track" style={{ "--chapter-count": chapters.length }} role="group" aria-label="Journey chapters">
         <div className="track-rail">
           <motion.div
             className="track-progress"
-            animate={{ width: (activeIndex / 29) * 100 + '%' }}
+            animate={{ width: (activeIndex / Math.max(1, totalLocations - 1)) * 100 + '%' }}
             transition={{ duration: 0.6 }}
           />
         </div>
