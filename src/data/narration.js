@@ -1,4 +1,4 @@
-const WORD_PATTERN = /[\\p{L}\\p{N}]+/gu;
+const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
 
 function tokenize(value) {
   return new Set((String(value || '').toLocaleLowerCase().match(WORD_PATTERN) || []));
@@ -36,15 +36,17 @@ export function buildNarrationScript(location) {
     .filter((event) => !repeatsDescription(event, description));
 
   const parts = [];
-  if (title) parts.push(title.endsWith('.') ? title : `${title}.`);
+  if (title) parts.push(title.endsWith('.') ? title : \`${title}.\`);
   if (description) parts.push(description);
 
   for (const event of uniqueEvents) {
-    const previous = parts.at(-1) || '';
-    const normalized = event.replace(/[\\s\\p{P}]+/gu, '').toLocaleLowerCase();
-    const previousNormalized = previous.replace(/[\\s\\p{P}]+/gu, '').toLocaleLowerCase();
-    if (normalized && normalized !== previousNormalized) parts.push(event);
+    const normalized = event.replace(/[\s\p{P}]+/gu, '').toLocaleLowerCase();
+    if (normalized && !parts.some((part) => (
+      part.replace(/[\s\p{P}]+/gu, '').toLocaleLowerCase() === normalized
+    ))) {
+      parts.push(event);
+    }
   }
 
-  return parts.join('\\n\\n');
+  return parts.join('\n\n');
 }
