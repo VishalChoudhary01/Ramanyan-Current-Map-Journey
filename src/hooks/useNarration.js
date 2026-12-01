@@ -56,6 +56,7 @@ export function useNarration({ text, language }) {
     const locale = language === 'hi' ? 'hi-IN' : 'en-IN';
     const shortLanguage = language === 'hi' ? 'hi' : 'en';
     const matchingVoice = voices.find((voice) => voice.lang?.toLowerCase() === locale.toLowerCase())
+      || (language === 'en' ? voices.find((voice) => voice.lang?.toLowerCase().startsWith('en-in')) : null)
       || voices.find((voice) => voice.lang?.toLowerCase().startsWith(shortLanguage));
 
     if (voices.length && !matchingVoice) {
