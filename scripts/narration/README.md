@@ -1,6 +1,6 @@
 # Natural Hindi and Indian-English narration
 
-The app plays a complete pre-generated MP3 for each story location. It never uses the browser's synthetic speech voice. If a natural recording is not available, the page shows that clearly and does not play a computer voice.
+The app plays a complete pre-generated MP3 for each story location. It never uses the browser's synthetic speech voice. If a natural recording is not available, the page shows that clearly and does not play a computer voice. The feature branch also contains a GitHub Actions workflow that generates all 41 Hindi and all 41 Indian-English tracks, then commits the MP3 files and manifest to the same branch.
 
 ## Voice generation
 
@@ -14,11 +14,13 @@ Selected voices:
 - Hindi: `hi-IN-SwaraNeural`
 - Indian English: `en-IN-NeerjaNeural`
 
-Both are neural Indian voices. They are slowed slightly for story narration. The voice service is an online Microsoft Edge endpoint accessed through a community-maintained client, not a guaranteed Azure Speech API. The provider may change availability or access behavior, so keep the generated MP3s in the repository rather than making visitors depend on a live synthesis request.
+Both are neural Indian voices. They are slowed slightly for story narration. The voice service is an online Microsoft Edge endpoint accessed through a community-maintained client, not a guaranteed Azure Speech API. The provider may change availability or access behavior, so keep the generated MP3s in the repository rather than making visitors depend on a live synthesis request. It is a no-API-key generation path, not an official Azure commercial service; do not treat it as a production SLA.
 
 The two languages use their matching Indian voice families; they are not the same human voice. Listen to sample tracks and review names and pronunciation before merging the completed audio.
 
 ## Generate the audio
+
+The feature-branch workflow runs automatically when the narration generator or source story scripts change. It writes the MP3s into the branch and commits the manifest alongside them. The same script can also be run locally.
 
 Use Python 3.10 or newer:
 
