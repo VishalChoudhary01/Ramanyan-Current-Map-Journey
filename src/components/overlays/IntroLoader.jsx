@@ -67,7 +67,8 @@ function createMetalMaterials() {
 
 function getMaterialForColor(value, materials) {
   const color = String(value || '').toLowerCase();
-  if (color.includes('forest') || color === '#14251d' || color === '#183024') return materials.forest;
+  if (color.includes('url(#forest)') || color === '#14251d' || color === '#183024') return materials.forest;
+  if (color.includes('url(#gold)')) return materials.gold;
   if (color === '#31533c') return materials.forestLight;
   if (color === '#6d8964') return materials.patina;
   if (color === '#f0d18f' || color === '#f1d18f') return materials.paleGold;
@@ -201,21 +202,17 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
     let logoSize = 4.5;
     let mountedCanvas = false;
 
-    const disposeRenderer = () => {
-      if (disposed) return;
-      disposed = true;
+    const releaseGraphicsResources = () => {
       window.cancelAnimationFrame(frameId);
-      window.clearTimeout(fallbackTimer);
+      frameId = 0;
       resizeObserver?.disconnect();
       resizeObserver = null;
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
       resizeHandler = null;
-
       if (logoResources) {
         logoResources.geometries.forEach((geometry) => geometry.dispose());
         logoResources.materials.forEach((material) => material.dispose());
       }
-
       environmentTarget?.dispose();
       environmentGenerator?.dispose();
       if (renderer) {
@@ -224,7 +221,6 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
         renderer.forceContextLoss?.();
         if (mountedCanvas) renderer.domElement.remove();
       }
-
       renderer = null;
       scene = null;
       camera = null;
@@ -234,6 +230,13 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       environmentGenerator = null;
       sweepLight = null;
       mountedCanvas = false;
+    };
+
+    const disposeRenderer = () => {
+      if (disposed) return;
+      disposed = true;
+      window.clearTimeout(fallbackTimer);
+      releaseGraphicsResources();
     };
 
     const finish = () => {
@@ -247,6 +250,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
 
     const startFallback = () => {
       if (disposed || entranceComplete) return;
+      releaseGraphicsResources();
       setFallbackMode(true);
       setModelReady(false);
       fallbackTimer = window.setTimeout(() => {
