@@ -28,6 +28,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
+  const [mapReadyFallback, setMapReadyFallback] = useState(false);
 
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
@@ -154,6 +155,12 @@ export function App() {
   const handleIntroComplete = useCallback(() => {
     setIntroComplete(true);
   }, []);
+
+  useEffect(() => {
+    if (map) return undefined;
+    const timeout = window.setTimeout(() => setMapReadyFallback(true), 12000);
+    return () => window.clearTimeout(timeout);
+  }, [map]);
 
   const handleFit = useCallback(() => {
     if (!map) return;
@@ -300,7 +307,7 @@ export function App() {
         </main>
 
         <IntroLoader
-          ready={Boolean(map)}
+          ready={Boolean(map) || mapReadyFallback}
           reducedMotion={Boolean(reducedMotion)}
           tagline={t('brandTagline')}
           subtitle={t('introTitle')}
