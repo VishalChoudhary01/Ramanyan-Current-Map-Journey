@@ -13,8 +13,6 @@ export function LocationPanel({
   onOpenAll,
   t,
   narration,
-  autoNarrate,
-  onToggleAutoNarrate,
 }) {
   const listenLabel = narration.speaking
     ? t('pauseAudio')
@@ -66,15 +64,6 @@ export function LocationPanel({
           >
             {narration.speaking ? <Pause size={14} /> : narration.paused ? <Play size={14} /> : <Volume2 size={15} />}
             {listenLabel}
-          </button>
-          <button
-            type="button"
-            className="story-auto-button"
-            onClick={onToggleAutoNarrate}
-            aria-pressed={autoNarrate}
-          >
-            <Volume2 size={14} />
-            {autoNarrate ? t('narrationOn') : t('narrationOff')}
           </button>
           <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
             {narration.error || (narration.source === 'generated' ? t('recordedNarrationReady') : narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('deviceNarrationFallback'))}
