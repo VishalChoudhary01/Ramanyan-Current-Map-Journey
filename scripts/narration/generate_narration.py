@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_PATH = ROOT / "scripts" / "narration" / "output" / "narration-scripts.json"
 MANIFEST_PATH = ROOT / "src" / "data" / "narrationManifest.json"
 AUDIO_ROOT = ROOT / "public" / "audio" / "narration"
-MODEL_ID = "bodhan-ai/indic-speak"
+CODE_REPO_ID = "bodhan-ai/indic-speak"
+MODEL_ID = "bodhan-ai/indic-speak-preview-v2"
 
 # Use the same speaker in both languages to keep the storyteller's identity
 # consistent. "Amit" is listed for both Hindi and Indian English in the model card.
@@ -34,7 +35,7 @@ SAMPLE_RATE = 24_000
 def load_tts():
     """Load the model's own inference helper without copying model weights."""
     inference_file = hf_hub_download(
-        repo_id=MODEL_ID,
+        repo_id=CODE_REPO_ID,
         filename="inference.py",
     )
     inference_dir = str(Path(inference_file).parent)
