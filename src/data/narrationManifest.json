@@ -1,5 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "items": {},
-  "engine": "bodhan-ai/indic-speak-preview-v2"
+  "engine": "edge-tts-microsoft-neural",
+  "voices": {
+    "en": "en-IN-NeerjaNeural",
+    "hi": "hi-IN-SwaraNeural"
+  }
 }
