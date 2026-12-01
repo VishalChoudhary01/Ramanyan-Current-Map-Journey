@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const INTRO_DURATION = 2100;
 const FALLBACK_DURATION = 1750;
 const LOGO_SCALE = 0.035;
+const BADGE_DEPTH = 12;
 const TWO_PI = Math.PI * 2;
 
 function createMetalMaterials() {
@@ -18,6 +19,21 @@ function createMetalMaterials() {
       clearcoat: 0.38,
       clearcoatRoughness: 0.2,
       envMapIntensity: 1.8,
+      side: THREE.DoubleSide,
+    }),
+    sidewall: new THREE.MeshPhysicalMaterial({
+      color: '#805326', metalness: 0.96, roughness: 0.22,
+      clearcoat: 0.52, clearcoatRoughness: 0.18, envMapIntensity: 2.1,
+      side: THREE.DoubleSide,
+    }),
+    rim: new THREE.MeshPhysicalMaterial({
+      color: '#e8c47d', metalness: 0.98, roughness: 0.13,
+      clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 2.4,
+      side: THREE.DoubleSide,
+    }),
+    face: new THREE.MeshPhysicalMaterial({
+      color: '#183326', metalness: 0.68, roughness: 0.26,
+      clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 1.8,
       side: THREE.DoubleSide,
     }),
     paleGold: new THREE.MeshPhysicalMaterial({
@@ -84,6 +100,33 @@ function createExtrudedEmblem(svgMarkup) {
   const geometries = [];
   let drawableCount = 0;
 
+  // A substantial medallion core gives the emblem a visible metal sidewall.
+  const bodyGeometry = new THREE.CylinderGeometry(60, 60, BADGE_DEPTH, 128, 1, false);
+  bodyGeometry.rotateX(Math.PI / 2);
+  geometries.push(bodyGeometry);
+  const body = new THREE.Mesh(bodyGeometry, materials.sidewall);
+  body.position.set(64, 64, -2);
+  root.add(body);
+
+  const faceGeometry = new THREE.CylinderGeometry(56.4, 56.4, 1.8, 128, 1, false);
+  faceGeometry.rotateX(Math.PI / 2);
+  geometries.push(faceGeometry);
+  const face = new THREE.Mesh(faceGeometry, materials.face);
+  face.position.set(64, 64, 4.65);
+  root.add(face);
+
+  const outerRimGeometry = new THREE.TorusGeometry(57.4, 1.65, 12, 160);
+  geometries.push(outerRimGeometry);
+  const outerRim = new THREE.Mesh(outerRimGeometry, materials.rim);
+  outerRim.position.set(64, 64, 5.62);
+  root.add(outerRim);
+
+  const innerRimGeometry = new THREE.TorusGeometry(51.2, 0.48, 8, 160);
+  geometries.push(innerRimGeometry);
+  const innerRim = new THREE.Mesh(innerRimGeometry, materials.bronze);
+  innerRim.position.set(64, 64, 5.62);
+  root.add(innerRim);
+
   data.paths.forEach((path, pathIndex) => {
     const style = path.userData?.style || {};
     const fill = String(style.fill || 'none').toLowerCase();
@@ -106,7 +149,7 @@ function createExtrudedEmblem(svgMarkup) {
         geometries.push(geometry);
 
         const mesh = new THREE.Mesh(geometry, getMaterialForColor(fill, materials));
-        mesh.position.z = layerDepth;
+        mesh.position.z = layerDepth + 5.8;
         mesh.castShadow = false;
         mesh.receiveShadow = false;
         root.add(mesh);
@@ -133,7 +176,7 @@ function createExtrudedEmblem(svgMarkup) {
         geometries.push(geometry);
 
         const mesh = new THREE.Mesh(geometry, strokeMaterial);
-        mesh.position.z = layerDepth + 0.18;
+        mesh.position.z = layerDepth + 6.05;
         root.add(mesh);
         drawableCount += 1;
       });
@@ -302,7 +345,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       rimLight.position.set(4.2, 1.4, -4.5);
       scene.add(rimLight);
 
-      sweepLight = new THREE.PointLight(0xffd58a, 54, 18, 2);
+      sweepLight = new THREE.PointLight(0xffd58a, 78, 24, 1.7);
       sweepLight.position.set(-3.8, 2.2, 3.2);
       scene.add(sweepLight);
 
@@ -377,9 +420,10 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
             animatedLogo.scale.setScalar(0.76 + 0.24 * ease);
 
             if (sweepLight) {
-              sweepLight.position.x = -3.8 + 7.6 * ease;
-              sweepLight.position.y = 2.1 + Math.sin(linear * Math.PI) * 0.9;
-              sweepLight.intensity = 34 + Math.sin(linear * Math.PI) * 48;
+              sweepLight.position.x = -5.2 + 10.4 * ease;
+              sweepLight.position.y = 2.1 + Math.sin(linear * Math.PI) * 1.3;
+              sweepLight.position.z = 3.2 + Math.sin(linear * Math.PI) * 1.8;
+              sweepLight.intensity = 48 + Math.sin(linear * Math.PI) * 68;
             }
 
             renderer.render(scene, camera);
