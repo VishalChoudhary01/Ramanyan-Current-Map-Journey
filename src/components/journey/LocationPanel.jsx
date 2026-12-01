@@ -79,6 +79,7 @@ export function LocationPanel({
           <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role={narration.error ? 'status' : undefined}>
             {narration.error || (narration.source === 'generated' ? t('recordedNarrationReady') : narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('deviceNarrationFallback'))}
           </div>
+          {narration.source === 'generated' && <small className="narration-credit">{t('narrationCredit')}</small>}
         </div>
 
         <details className="narration-transcript">
