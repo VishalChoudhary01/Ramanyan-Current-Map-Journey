@@ -13,6 +13,8 @@ export function LocationPanel({
   onOpenAll,
   t,
   narration,
+  autoNarrate,
+  onToggleAutoNarrate,
 }) {
   const listenLabel = narration.speaking
     ? t('pauseAudio')
@@ -68,16 +70,21 @@ export function LocationPanel({
           <button
             type="button"
             className="story-auto-button"
-            onClick={narration.toggleAutoNarrate}
-            aria-pressed={narration.autoNarrate}
+            onClick={onToggleAutoNarrate}
+            aria-pressed={autoNarrate}
           >
             <Volume2 size={14} />
-            {narration.autoNarrate ? t('narrationOn') : t('narrationOff')}
+            {autoNarrate ? t('narrationOn') : t('narrationOff')}
           </button>
           <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role={narration.error ? 'status' : undefined}>
-            {narration.error || (narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('narrationReady'))}
+            {narration.error || (narration.source === 'generated' ? t('recordedNarrationReady') : narration.voiceName ? t('narrationVoiceLabel') + ': ' + narration.voiceName : t('deviceNarrationFallback'))}
           </div>
         </div>
+
+        <details className="narration-transcript">
+          <summary>{t('narrationTranscript')}</summary>
+          <p>{narration.script}</p>
+        </details>
 
         <div className="content-heading"><Sparkles size={13} /> {t('keyMoments')}</div>
         <ul className="event-list">{location.events.map((event) => <li key={event}>{event}</li>)}</ul>
