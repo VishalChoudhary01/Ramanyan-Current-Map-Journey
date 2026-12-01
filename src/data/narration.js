@@ -36,7 +36,7 @@ export function buildNarrationScript(location) {
     .filter((event) => !repeatsDescription(event, description));
 
   const parts = [];
-  if (title) parts.push(title.endsWith('.') ? title : \`${title}.\`);
+  if (title) parts.push(title.endsWith('.') ? title : title + '.');
   if (description) parts.push(description);
 
   for (const event of uniqueEvents) {
