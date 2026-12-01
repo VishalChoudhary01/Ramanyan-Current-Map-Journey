@@ -2,51 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import narrationManifest from '../data/narrationManifest.json';
 import { buildNarrationScript } from '../data/narration.js';
 
-const localeByLanguage = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-};
-
-function splitSpeechText(text, maxLength = 220) {
-  const sentences = text.match(/[^.!?।॥]+[.!?।॥]?/gu) || [text];
-  const chunks = [];
-  let current = '';
-
-  for (const value of sentences) {
-    const sentence = value.trim();
-    if (!sentence) continue;
-
-    const words = sentence.length > maxLength ? sentence.split(/\s+/u) : [sentence];
-    for (const word of words) {
-      const candidate = current ? current + ' ' + word : word;
-      if (candidate.length > maxLength && current) {
-        chunks.push(current);
-        current = word;
-      } else {
-        current = candidate;
-      }
-    }
-
-    // Keep sentence boundaries as distinct speech units for natural pacing.
-    if (current && /[.!?।॥]$/u.test(sentence)) {
-      chunks.push(current);
-      current = '';
-    }
-  }
-
-  if (current) chunks.push(current);
-  return chunks;
-}
-
 function getGeneratedAudioPath(locationId, language) {
   return narrationManifest.items?.[String(locationId)]?.[language] || '';
-}
-
-function getLanguageVoice(voices, language) {
-  const locale = localeByLanguage[language] || 'en-IN';
-  return voices.find((voice) => voice.lang?.toLowerCase() === locale.toLowerCase())
-    || voices.find((voice) => voice.lang?.toLowerCase().startsWith(language))
-    || null;
 }
 
 export function useNarration({
@@ -61,25 +18,21 @@ export function useNarration({
   const [speaking, setSpeaking] = useState(false);
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState('');
-  const [voices, setVoices] = useState([]);
   const [volume, setVolume] = useState(0.9);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [source, setSource] = useState('');
 
   const audioRef = useRef(null);
-  const utteranceRef = useRef(null);
   const requestRef = useRef(0);
   const modeRef = useRef('manual');
   const volumeRef = useRef(volume);
-  const voicesRef = useRef(voices);
   const speakingRef = useRef(false);
   const pausedRef = useRef(false);
   const activeStoryKeyRef = useRef('');
   const onPlaybackLockRef = useRef(onPlaybackLock);
   const onCompleteRef = useRef(onComplete);
   const onErrorRef = useRef(onError);
-  const fallbackStartedRef = useRef(false);
 
   const script = useMemo(() => buildNarrationScript(location), [location]);
   const generatedAudio = useMemo(
@@ -91,35 +44,16 @@ export function useNarration({
     volumeRef.current = volume;
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
-  useEffect(() => { voicesRef.current = voices; }, [voices]);
   useEffect(() => { onPlaybackLockRef.current = onPlaybackLock; }, [onPlaybackLock]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
   useEffect(() => { speakingRef.current = speaking; }, [speaking]);
   useEffect(() => { pausedRef.current = paused; }, [paused]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return undefined;
-    const synthesis = window.speechSynthesis;
-    const refresh = () => {
-      const available = synthesis.getVoices();
-      voicesRef.current = available;
-      setVoices(available);
-    };
-    refresh();
-    synthesis.addEventListener?.('voiceschanged', refresh);
-    synthesis.onvoiceschanged = refresh;
-    return () => {
-      synthesis.removeEventListener?.('voiceschanged', refresh);
-      if (synthesis.onvoiceschanged === refresh) synthesis.onvoiceschanged = null;
-    };
-  }, []);
-
   const finish = useCallback((requestId) => {
     if (requestRef.current !== requestId) return;
     const mode = modeRef.current;
     audioRef.current = null;
-    utteranceRef.current = null;
     speakingRef.current = false;
     pausedRef.current = false;
     setSpeaking(false);
@@ -134,16 +68,23 @@ export function useNarration({
   const fail = useCallback((requestId, message) => {
     if (requestRef.current !== requestId) return;
     const mode = modeRef.current;
-    audioRef.current?.pause();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+    }
     audioRef.current = null;
-    utteranceRef.current = null;
     speakingRef.current = false;
     pausedRef.current = false;
     setError(message);
     setSpeaking(false);
     setPaused(false);
     setSource('');
+    setCurrentTime(0);
+    setDuration(0);
     onPlaybackLockRef.current?.(false);
+    // An automatic journey must stop on missing audio. Never skip a story
+    // location or fall back to the device's synthetic voice.
     if (mode === 'auto') onErrorRef.current?.();
   }, []);
 
@@ -160,12 +101,6 @@ export function useNarration({
       audio.load();
     }
     audioRef.current = null;
-
-    const synthesis = typeof window !== 'undefined' ? window.speechSynthesis : null;
-    if (synthesis && (utteranceRef.current || synthesis.speaking || synthesis.paused)) {
-      synthesis.cancel();
-    }
-    utteranceRef.current = null;
     modeRef.current = 'manual';
     speakingRef.current = false;
     pausedRef.current = false;
@@ -181,151 +116,83 @@ export function useNarration({
   const start = useCallback((mode = 'manual') => {
     if (!script.trim() || !location) return false;
 
-    const synthesis = typeof window !== 'undefined' ? window.speechSynthesis : null;
-    const activeAudio = audioRef.current;
-    const hadActiveSpeech = Boolean(
-      utteranceRef.current || synthesis?.speaking || synthesis?.paused
-    );
-
-    // Clear only an existing narration. A fresh Play must not call cancel(),
-    // because some browsers discard a new utterance queued immediately after it.
-    if (activeAudio) {
-      activeAudio.pause();
-      activeAudio.onended = null;
-      activeAudio.onerror = null;
-      activeAudio.ontimeupdate = null;
-      activeAudio.onloadedmetadata = null;
-      activeAudio.removeAttribute('src');
-      activeAudio.load();
+    const previousAudio = audioRef.current;
+    if (previousAudio) {
+      previousAudio.pause();
+      previousAudio.onended = null;
+      previousAudio.onerror = null;
+      previousAudio.ontimeupdate = null;
+      previousAudio.onloadedmetadata = null;
+      previousAudio.removeAttribute('src');
+      previousAudio.load();
     }
     audioRef.current = null;
-    if (synthesis && hadActiveSpeech) synthesis.cancel();
-    utteranceRef.current = null;
 
     requestRef.current += 1;
     const requestId = requestRef.current;
     modeRef.current = mode;
-    fallbackStartedRef.current = false;
     setError('');
     setCurrentTime(0);
     setDuration(0);
-    onPlaybackLockRef.current?.(true);
 
-    const failPlayback = (message) => fail(requestId, message);
-
-    const startDeviceSpeech = () => {
-      if (requestRef.current !== requestId || fallbackStartedRef.current) return;
-      fallbackStartedRef.current = true;
-
-      const speech = typeof window !== 'undefined' ? window.speechSynthesis : null;
-      if (!speech || typeof window.SpeechSynthesisUtterance !== 'function') {
-        failPlayback(language === 'hi'
-          ? 'इस ब्राउज़र में आवाज़ सुनाने की सुविधा उपलब्ध नहीं है। किसी ऐसे ब्राउज़र में खोलें जिसमें आवाज़ चल सके।'
-          : 'Voice playback is not available in this browser. Open the journey in a browser with speech support.');
-        return;
-      }
-
-      const availableVoices = speech.getVoices();
-      if (availableVoices.length) {
-        voicesRef.current = availableVoices;
-        setVoices(availableVoices);
-      }
-
-      // Prefer a matching Indian voice, but do not reject playback just because
-      // the browser reports an incomplete voice list. Let the OS resolve hi-IN /
-      // en-IN from the utterance language when an exact match is not exposed.
-      const preferredVoice = getLanguageVoice(voicesRef.current, language);
-
-      const chunks = splitSpeechText(script);
-      if (!chunks.length) {
-        failPlayback(language === 'hi' ? 'इस स्थान की कथा उपलब्ध नहीं है।' : 'There is no narration text for this place.');
-        return;
-      }
-
-      setSource('device');
-      speakingRef.current = true;
-      pausedRef.current = false;
-      setSpeaking(true);
-      setPaused(false);
-
-      const speakChunk = (index) => {
-        if (requestRef.current !== requestId) return;
-        if (index >= chunks.length) {
-          finish(requestId);
-          return;
-        }
-
-        const utterance = new window.SpeechSynthesisUtterance(chunks[index]);
-        utterance.lang = localeByLanguage[language] || 'en-IN';
-        utterance.rate = language === 'hi' ? 0.91 : 0.95;
-        utterance.pitch = 1;
-        utterance.volume = volumeRef.current;
-        if (preferredVoice) utterance.voice = preferredVoice;
-
-        utterance.onstart = () => {
-          if (requestRef.current !== requestId) return;
-          speakingRef.current = true;
-          pausedRef.current = false;
-          setSpeaking(true);
-          setPaused(false);
-          setError('');
-        };
-        utterance.onend = () => {
-          if (requestRef.current === requestId) speakChunk(index + 1);
-        };
-        utterance.onerror = (event) => {
-          if (requestRef.current !== requestId || ['canceled', 'interrupted'].includes(event.error)) return;
-          failPlayback(language === 'hi'
-            ? 'आवाज़ शुरू नहीं हो सकी। दोबारा सुनने की कोशिश करें या उपकरण में हिन्दी आवाज़ जोड़ें।'
-            : 'The voice could not start. Try again or add a voice in your device settings.');
-        };
-
-        utteranceRef.current = utterance;
-        try {
-          speech.speak(utterance);
-        } catch {
-          failPlayback(language === 'hi'
-            ? 'आवाज़ शुरू नहीं हो सकी। कृपया दोबारा कोशिश करें।'
-            : 'The voice could not start. Please try again.');
-        }
-      };
-
-      // Only defer after cancelling a previous utterance. Fresh playback stays
-      // synchronous with the visitor's click, preserving browser user activation.
-      if (hadActiveSpeech) window.setTimeout(() => speakChunk(0), 60);
-      else speakChunk(0);
-    };
-
-    if (generatedAudio && typeof window !== 'undefined' && typeof window.Audio === 'function') {
-      const audio = new window.Audio(generatedAudio);
-      audio.preload = 'auto';
-      audio.volume = volumeRef.current;
-      audioRef.current = audio;
-      setSource('generated');
-      audio.onloadedmetadata = () => {
-        if (requestRef.current !== requestId) return;
-        setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-      };
-      audio.ontimeupdate = () => {
-        if (requestRef.current === requestId) setCurrentTime(audio.currentTime || 0);
-      };
-      audio.onended = () => finish(requestId);
-      audio.onerror = startDeviceSpeech;
-      speakingRef.current = true;
-      pausedRef.current = false;
-      setSpeaking(true);
-      setPaused(false);
-      audio.play().catch(startDeviceSpeech);
-      return true;
+    if (!generatedAudio) {
+      fail(
+        requestId,
+        language === 'hi'
+          ? 'इस स्थान की प्राकृतिक आवाज़ की रिकॉर्डिंग अभी तैयार नहीं है। पुरानी उपकरण-आवाज़ नहीं चलाई जाएगी।'
+          : 'The natural narration recording is not ready for this place yet. The old device voice will not be used.',
+      );
+      return false;
     }
 
-    startDeviceSpeech();
+    if (typeof window === 'undefined' || typeof window.Audio !== 'function') {
+      fail(
+        requestId,
+        language === 'hi'
+          ? 'इस उपकरण पर ऑडियो चलाने की सुविधा उपलब्ध नहीं है।'
+          : 'Audio playback is not available in this browser.',
+      );
+      return false;
+    }
+
+    onPlaybackLockRef.current?.(true);
+    const audio = new window.Audio(generatedAudio);
+    audio.preload = 'auto';
+    audio.volume = volumeRef.current;
+    audioRef.current = audio;
+    setSource('generated');
+
+    audio.onloadedmetadata = () => {
+      if (requestRef.current !== requestId) return;
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    };
+    audio.ontimeupdate = () => {
+      if (requestRef.current === requestId) setCurrentTime(audio.currentTime || 0);
+    };
+    audio.onended = () => finish(requestId);
+    audio.onerror = () => fail(
+      requestId,
+      language === 'hi'
+        ? 'प्राकृतिक आवाज़ की रिकॉर्डिंग नहीं खुल सकी। कृपया बाद में फिर कोशिश करें।'
+        : 'The natural narration recording could not be loaded. Please try again later.',
+    );
+
+    speakingRef.current = true;
+    pausedRef.current = false;
+    setSpeaking(true);
+    setPaused(false);
+    audio.play().catch(() => fail(
+      requestId,
+      language === 'hi'
+        ? 'कथा की रिकॉर्डिंग नहीं चल सकी। कृपया दोबारा कोशिश करें।'
+        : 'The story recording could not be played. Please try again.',
+    ));
     return true;
   }, [fail, finish, generatedAudio, language, location, script]);
 
   const pauseCurrent = useCallback(() => {
-    if (audioRef.current) audioRef.current.pause();
-    else window.speechSynthesis?.pause();
+    if (!audioRef.current) return;
+    audioRef.current.pause();
     speakingRef.current = false;
     pausedRef.current = true;
     setSpeaking(false);
@@ -334,22 +201,17 @@ export function useNarration({
 
   const resumeCurrent = useCallback(() => {
     const audio = audioRef.current;
-    if (audio) {
-      audio.play().then(() => {
-        speakingRef.current = true;
-        pausedRef.current = false;
-        setSpeaking(true);
-        setPaused(false);
-      }).catch(() => {
-        fail(requestRef.current, language === 'hi' ? 'कथा फिर से शुरू नहीं हो सकी।' : 'The story could not resume.');
-      });
-    } else if (window.speechSynthesis) {
-      window.speechSynthesis.resume();
+    if (!audio) return;
+    audio.play().then(() => {
       speakingRef.current = true;
       pausedRef.current = false;
       setSpeaking(true);
       setPaused(false);
-    }
+    }).catch(() => {
+      fail(requestRef.current, language === 'hi'
+        ? 'कथा फिर से शुरू नहीं हो सकी।'
+        : 'The story could not resume.');
+    });
   }, [fail, language]);
 
   const togglePlayback = useCallback(() => {
@@ -396,12 +258,7 @@ export function useNarration({
   useEffect(() => () => {
     requestRef.current += 1;
     audioRef.current?.pause();
-    if (typeof window !== 'undefined') {
-      window.speechSynthesis?.cancel();
-    }
   }, []);
-
-  const voiceName = getLanguageVoice(voices, language)?.name || '';
 
   return {
     script,
@@ -414,11 +271,7 @@ export function useNarration({
     setVolume,
     currentTime,
     duration,
-    voiceName,
-    supported: typeof window !== 'undefined' && (
-      (typeof window.SpeechSynthesisUtterance === 'function' && Boolean(window.speechSynthesis))
-      || Boolean(generatedAudio)
-    ),
+    supported: Boolean(generatedAudio),
     togglePlayback,
     play: () => start('manual'),
     stop,
