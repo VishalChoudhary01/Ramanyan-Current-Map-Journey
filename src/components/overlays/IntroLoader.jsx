@@ -262,9 +262,9 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
       scene.add(new THREE.HemisphereLight(0xffe9c8, 0x17291e, 1.25));
       scene.add(new THREE.AmbientLight(0xffffff, 0.48));
 
-      const key = new THREE.DirectionalLight(0xffedc9, 4.8);
-      key.position.set(-4.5, 5.5, 7);
-      scene.add(key);
+      keyLight = new THREE.DirectionalLight(0xffedc9, 4.8);
+      keyLight.position.set(-4.5, 5.5, 7);
+      scene.add(keyLight);
 
       const rim = new THREE.DirectionalLight(0x92b49a, 2.2);
       rim.position.set(4.5, 1.4, -5);
