@@ -13,6 +13,7 @@ import { LocationPanel } from './components/journey/LocationPanel.jsx';
 import { JourneyTimeline } from './components/journey/JourneyTimeline.jsx';
 import { AllLocationsDialog } from './components/overlays/AllLocationsDialog.jsx';
 import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDialog.jsx';
+import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
 export function App() {
   const reducedMotion = useReducedMotion();
@@ -26,6 +27,7 @@ export function App() {
   const [locationsOpen, setLocationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
+  const [introComplete, setIntroComplete] = useState(false);
 
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
@@ -149,6 +151,10 @@ export function App() {
     setMap(instance);
   }, []);
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroComplete(true);
+  }, []);
+
   const handleFit = useCallback(() => {
     if (!map) return;
     const coordinates = locations.map((location) => [location.lon, location.lat]);
@@ -224,6 +230,7 @@ export function App() {
             onMapReady={handleMapReady}
             navigationRequest={playback.navigationRequest}
             reducedMotion={Boolean(reducedMotion)}
+            showRoutes={introComplete}
             progress={playback.progress}
             progressRef={playback.progressRef}
             isPlaying={playback.isPlaying}
@@ -291,6 +298,14 @@ export function App() {
 
           <div className="bottom-note"><span>{t('brandTagline')}</span><span>{t('tagline')}</span></div>
         </main>
+
+        <IntroLoader
+          ready={Boolean(map)}
+          reducedMotion={Boolean(reducedMotion)}
+          tagline={t('brandTagline')}
+          subtitle={t('introTitle')}
+          onComplete={handleIntroComplete}
+        />
 
         <AnimatePresence>
           {playback.activeIndex === displayLocations.length - 1 && !playback.isPlaying && playback.navigationRequest > 0 && (
