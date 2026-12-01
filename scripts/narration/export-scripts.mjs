@@ -32,8 +32,8 @@ const incomplete = Object.entries(scripts)
   .filter(([, translations]) => (
     !translations.en.trim()
     || !translations.hi.trim()
-    || translations.en.split(/\\n\\n/).length < 2
-    || translations.hi.split(/\\n\\n/).length < 2
+    || translations.en.split(/\n\n/).length < 2
+    || translations.hi.split(/\n\n/).length < 2
   ))
   .map(([locationId]) => locationId);
 
