@@ -671,3 +671,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .atlas-marker.is-active {
   z-index: 30 !important;
 }
+
+
+/* Story progression: future points stay on the map without labels. Visited
+   points and their labels remain present but intentionally recede visually. */
+.atlas-marker {
+  transition: opacity .22s ease;
+}
+.atlas-marker.is-upcoming {
+  opacity: .68;
+}
+.atlas-marker.is-previous {
+  opacity: .46;
+}
+.atlas-marker.is-active {
+  opacity: 1;
+}

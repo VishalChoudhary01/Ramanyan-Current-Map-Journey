@@ -78,9 +78,9 @@ export function createLocationMarkerGroups(locations) {
 }
 
 /**
- * Places readable labels without moving or hiding the geographical markers.
- * The active location is laid out first and is never suppressed. Other labels
- * are progressively revealed as zoom and available screen space permit.
+ * Keeps every geographical marker visible while controlling story labels:
+ * the active location is always named, visited locations are subdued, and
+ * upcoming locations remain unlabeled until they become active.
  */
 export function updateLocationMarkerLabels(map, markerGroups, locations, activeIndex) {
   if (!map || !markerGroups.length) return;
@@ -94,12 +94,22 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
 
   const candidates = markerGroups.map((group) => {
     const active = group.indices.includes(activeIndex);
-    const displayIndex = active ? activeIndex : group.indices[0];
+    const previousIndices = group.indices.filter((index) => index < activeIndex);
+    const isPrevious = !active && previousIndices.length > 0;
+    const isUpcoming = !active && !isPrevious;
+    const displayIndex = active
+      ? activeIndex
+      : isPrevious
+        ? previousIndices[previousIndices.length - 1]
+        : group.indices[0];
     const location = locations[displayIndex];
     const point = map.project([group.location.lon, group.location.lat]);
     const pointVisible = point.x >= -24 && point.y >= -24
       && point.x <= viewportWidth + 24 && point.y <= viewportHeight + 24;
-    const shouldConsider = pointVisible && (active || showRegionalLabels);
+    // Future locations keep their map dots, but receive no story labels.
+    // Previously visited locations can be named at regional zoom; active is
+    // always named, even when zoomed out.
+    const shouldConsider = pointVisible && (active || (isPrevious && showRegionalLabels));
 
     // map.project() uses the map container's top-left as its origin. These
     // buttons are direct children of that same container, alongside the route
@@ -108,6 +118,8 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
     group.element.style.top = point.y + 'px';
     group.element.style.zIndex = active ? '30' : '4';
     group.element.classList.toggle('is-active', active);
+    group.element.classList.toggle('is-previous', isPrevious);
+    group.element.classList.toggle('is-upcoming', isUpcoming);
     group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
     group.element.toggleAttribute('aria-current', active);
     group.labelName.textContent = group.indices.length > 1 && !active
@@ -125,8 +137,10 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       group,
       point,
       active,
+      isPrevious,
+      isUpcoming,
       shouldConsider,
-      priority: active ? 10000 : (location.labelPriority === 'high' ? 100 : 0),
+      priority: active ? 10000 : (isPrevious ? 100 : (location.labelPriority === 'high' ? 50 : 0)),
       sortLength: location.name.length + String(location.presentDayName || location.region).length,
     };
   });
