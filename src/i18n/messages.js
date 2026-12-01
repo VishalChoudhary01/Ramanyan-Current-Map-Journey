@@ -39,6 +39,8 @@ export const messages = {
     sources: 'Sources and further reading',
     listen: 'Listen to this part',
     narrationPreparing: 'Preparing natural voice…',
+    narrationLoading: 'Loading recording…',
+    narrationMissing: 'The natural recording for this place is unavailable. The journey has paused here.',
     pauseAudio: 'Pause narration',
     resumeAudio: 'Resume narration',
     stopAudio: 'Stop narration',
@@ -133,6 +135,8 @@ export const messages = {
     sources: 'स्रोत और अधिक जानकारी',
     listen: 'इस भाग को सुनें',
     narrationPreparing: 'प्राकृतिक आवाज़ तैयार हो रही है…',
+    narrationLoading: 'रिकॉर्डिंग लोड हो रही है…',
+    narrationMissing: 'इस स्थान की प्राकृतिक रिकॉर्डिंग उपलब्ध नहीं है। यात्रा यहीं रुक गई है।'
     pauseAudio: 'कथा रोकें',
     resumeAudio: 'कथा फिर सुनें',
     stopAudio: 'सुनना बंद करें',
