@@ -26,10 +26,10 @@ export function App() {
   const [locationsOpen, setLocationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
-  const [narrationHold, setNarrationHold] = useState(false);
+
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
-    holdPlayback: narrationHold || autoNarrate,
+    holdPlayback: autoNarrate,
   });
   const activeLocation = displayLocations[playback.activeIndex];
 
@@ -43,19 +43,45 @@ export function App() {
   }, [autoNarrate, displayLocations.length, playback.activeIndex, playback.navigate, playback.setIsPlaying]);
 
   const handleNarrationError = useCallback(() => {
-    setAutoNarrate(false);
     playback.setIsPlaying(false);
   }, [playback.setIsPlaying]);
 
   const narration = useNarration({
     location: activeLocation,
     language,
-    autoNarrate,
-    journeyPlaying: playback.isPlaying,
-    onPlaybackLock: setNarrationHold,
     onComplete: handleNarrationComplete,
     onError: handleNarrationError,
+    t,
   });
+
+  // Automatic mode is scene-driven: one recording must finish before the
+  // active location changes. No timer can advance a voiced scene.
+  useEffect(() => {
+    if (!autoNarrate || !playback.isPlaying || !activeLocation) return;
+    const expectedKey = String(activeLocation.id) + ':' + language;
+    if (narration.mode === 'auto' && narration.sceneKey === expectedKey) {
+      if (narration.paused) narration.resume();
+      return;
+    }
+    narration.play('auto');
+  }, [
+    activeLocation?.id,
+    autoNarrate,
+    language,
+    narration.mode,
+    narration.paused,
+    narration.play,
+    narration.resume,
+    narration.sceneKey,
+    playback.isPlaying,
+  ]);
+
+  // A journey pause pauses the same audio element and preserves its timestamp.
+  useEffect(() => {
+    if (!autoNarrate || narration.mode !== 'auto') return;
+    if (!playback.isPlaying && narration.speaking) narration.pause();
+    if (playback.isPlaying && narration.paused) narration.resume();
+  }, [autoNarrate, narration.mode, narration.pause, narration.paused, narration.resume, narration.speaking, playback.isPlaying]);
 
   const handleSelect = useCallback((index, options = {}) => {
     narration.stop();
@@ -65,24 +91,52 @@ export function App() {
 
   const handleLanguageChange = useCallback((nextLanguage) => {
     narration.stop();
-    setNarrationHold(false);
     setLanguage(nextLanguage);
   }, [narration.stop, setLanguage]);
 
   const setAutomaticNarration = useCallback((enabled) => {
-    narration.stop();
-    setAutoNarrate(Boolean(enabled));
-  }, [narration.stop]);
+    const nextEnabled = Boolean(enabled);
+    if (!nextEnabled) {
+      narration.stop();
+      playback.progressRef.current = 0;
+      playback.setProgress(0);
+    }
+    setAutoNarrate(nextEnabled);
+  }, [narration.stop, playback.progressRef, playback.setProgress]);
+
+  const handleNarrationToggle = useCallback(() => {
+    if (autoNarrate && playback.isPlaying && narration.mode === 'auto') {
+      if (narration.speaking || narration.loading) {
+        narration.pause();
+        playback.setIsPlaying(false);
+      } else if (narration.paused) {
+        narration.resume();
+        playback.setIsPlaying(true);
+      }
+      return;
+    }
+    if (playback.isPlaying && !autoNarrate) playback.setIsPlaying(false);
+    narration.togglePlayback();
+  }, [autoNarrate, narration.loading, narration.mode, narration.pause, narration.paused, narration.resume, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.setIsPlaying]);
 
   const toggleJourney = useCallback(() => {
-    if (
-      (playback.isPlaying && narration.speaking)
-      || (!playback.isPlaying && narration.paused)
-    ) {
-      narration.togglePlayback();
+    if (playback.isPlaying) {
+      if (autoNarrate && narration.mode === 'auto') narration.pause();
+      playback.setIsPlaying(false);
+      return;
     }
-    playback.toggle();
-  }, [narration.paused, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.toggle]);
+    if (playback.activeIndex >= displayLocations.length - 1) {
+      if (autoNarrate) {
+        playback.navigate(0, { manual: false, fly: true });
+        playback.setIsPlaying(true);
+      } else {
+        playback.start();
+      }
+      return;
+    }
+    if (autoNarrate && narration.mode === 'auto' && narration.paused) narration.resume();
+    playback.setIsPlaying(true);
+  }, [autoNarrate, displayLocations.length, narration.mode, narration.pause, narration.paused, narration.resume, playback.activeIndex, playback.navigate, playback.setIsPlaying, playback.start, playback.isPlaying]);
 
   const handleMapReady = useCallback((instance) => {
     setMap(instance);
@@ -211,6 +265,7 @@ export function App() {
             onOpenAll={() => setLocationsOpen(true)}
             t={t}
             narration={narration}
+            onNarrationToggle={handleNarrationToggle}
           />
 
           <JourneyTimeline
@@ -218,7 +273,7 @@ export function App() {
             activeIndex={playback.activeIndex}
             onSelectChapter={(index) => handleSelect(index)}
             isPlaying={playback.isPlaying}
-            progress={playback.progress}
+            progress={autoNarrate && narration.mode === 'auto' ? narration.progress : playback.progress}
             onTogglePlayback={toggleJourney}
             speed={playback.speed}
             onSpeedChange={playback.setSpeed}
@@ -235,7 +290,7 @@ export function App() {
             <motion.div className="completion-toast" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
               <span>✦</span>
               <div><strong>{t('completionTitle')}</strong><small>{t('completionDescription')}</small></div>
-              <button type="button" onClick={playback.start}>{t('replay')}</button>
+              <button type="button" onClick={toggleJourney}>{t('replay')}</button>
             </motion.div>
           )}
         </AnimatePresence>
