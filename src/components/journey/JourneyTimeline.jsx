@@ -27,7 +27,7 @@ export function JourneyTimeline({
   }, [activeChapter.id]);
 
   return (
-    <div className="journey-dock">
+    <div className="journey-dock" aria-label={t('timelineTitle')}>
       <div className="dock-topline">
         <div className="dock-title-wrap">
           <span className="dock-kicker">{t('timelineEyebrow')}</span>
@@ -59,7 +59,7 @@ export function JourneyTimeline({
               ref={active ? activeStopRef : undefined}
               className={'stage-stop' + (active ? ' is-active' : '') + (complete ? ' is-complete' : '')}
               onClick={() => onSelectChapter(chapter.start)}
-              aria-current={active ? 'step' : undefined}
+              aria-current={active ? 'step' : undefined}\n              title={chapter.title}
               aria-label={chapter.title}
             >
               <span className="stage-node"><span /></span>
