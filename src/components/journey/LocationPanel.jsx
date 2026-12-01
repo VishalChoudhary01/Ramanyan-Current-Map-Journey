@@ -13,9 +13,10 @@ export function LocationPanel({
   onOpenAll,
   t,
   narration,
+  onNarrationToggle,
 }) {
-  const listenLabel = !narration.generatedAudio
-    ? t('narrationPreparing')
+  const listenLabel = narration.loading
+    ? t('narrationLoading')
     : narration.speaking
       ? t('pauseAudio')
       : narration.paused
@@ -24,9 +25,25 @@ export function LocationPanel({
   const listenDisabled = !narration.generatedAudio && !narration.speaking && !narration.paused;
   const listenIcon = narration.speaking
     ? <Pause size={14} />
-    : narration.paused
+    : narration.paused || narration.loading
       ? <Play size={14} />
       : <Volume2 size={15} />;
+  const listenButton = (className) => (
+    <button
+      type="button"
+      className={className}
+      onClick={onNarrationToggle}
+      aria-label={listenLabel}
+      disabled={listenDisabled}
+      aria-pressed={narration.speaking || narration.paused}
+    >
+      {listenIcon}
+      <span>{listenLabel}</span>
+      {narration.speaking && narration.progress > 0 && (
+        <i className="narration-button-progress" style={{ transform: 'scaleX(' + narration.progress + ')' }} />
+      )}
+    </button>
+  );
 
   return (
     <motion.aside
@@ -40,16 +57,7 @@ export function LocationPanel({
         <button className="panel-mobile-handle" type="button" onClick={onToggle} aria-label={expanded ? t('close') : t('moreAboutPlace')}>
           <span /><ChevronDown size={15} />
         </button>
-        <button
-          type="button"
-          className="panel-mobile-listen"
-          onClick={narration.togglePlayback}
-          aria-label={listenLabel}
-          disabled={listenDisabled}
-        >
-          {listenIcon}
-          {listenLabel}
-        </button>
+        {listenButton('panel-mobile-listen')}
       </div>
 
       <div className="panel-head">
@@ -68,28 +76,18 @@ export function LocationPanel({
           <span className="stage-tag">{t('chapter')} {String(location.stage + 1).padStart(2, '0')} · {chapter.title}</span>
           <span className="kanda-tag">{location.kanda}</span>
         </div>
+        <div className="panel-header-bottom">
+          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
+            {narration.error || (narration.generatedAudio ? t('recordedNarrationReady') : t('naturalNarrationPending'))}
+          </div>
+          {listenButton('story-listen-button')}
+        </div>
+        {narration.source === 'generated' && <small className="narration-credit">{t('narrationCredit')}</small>}
         <div className="location-identification">{location.status}</div>
       </div>
 
       <div className="panel-scroll" key={location.id}>
         <p className="location-description">{location.desc}</p>
-
-        <div className="location-story-actions">
-          <button
-            type="button"
-            className="story-listen-button"
-            onClick={narration.togglePlayback}
-            aria-label={listenLabel}
-            disabled={listenDisabled}
-          >
-            {listenIcon}
-            {listenLabel}
-          </button>
-          <div className={'story-voice-note' + (narration.error ? ' is-error' : '')} role="status" aria-live="polite">
-            {narration.error || (narration.generatedAudio ? t('recordedNarrationReady') : t('naturalNarrationPending'))}
-          </div>
-          {narration.source === 'generated' && <small className="narration-credit">{t('narrationCredit')}</small>}
-        </div>
 
         <details className="narration-transcript">
           <summary>{t('narrationTranscript')}</summary>

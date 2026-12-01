@@ -931,3 +931,91 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: none;
   }
 }
+
+
+/* Fixed narration controls: desktop in the panel header, mobile in its compact bar. */
+.panel-header-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+.panel-header-bottom .story-voice-note {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.panel-header-bottom .story-listen-button {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+.narration-button-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--saffron);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.panel-header-bottom .story-listen-button span {
+  white-space: nowrap;
+}
+.panel-head > .narration-credit {
+  margin-top: 5px;
+}
+.panel-mobile-bar {
+  display: none;
+}
+@media (max-width: 700px) {
+  .panel-mobile-bar {
+    display: flex;
+  }
+  .panel-head .panel-header-bottom .story-listen-button {
+    display: none;
+  }
+  .panel-head .panel-header-bottom {
+    margin-top: 8px;
+  }
+  .panel-head .panel-header-bottom .story-voice-note {
+    font-size: 7px;
+  }
+  .panel-mobile-listen {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    min-height: 25px;
+    max-width: 155px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid var(--forest);
+    border-radius: 5px;
+    background: var(--forest);
+    color: #fff8e9;
+    font-size: 8px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  :root[data-theme="dark"] .panel-mobile-listen {
+    border-color: #d8b77d;
+    background: #d8b77d;
+    color: #1d2c23;
+  }
+  .panel-mobile-listen:disabled {
+    cursor: not-allowed;
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--muted);
+  }
+  .panel-mobile-listen span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
