@@ -84,6 +84,9 @@ export function App() {
             onMapReady={handleMapReady}
             navigationRequest={playback.navigationRequest}
             reducedMotion={Boolean(reducedMotion)}
+            progress={playback.progress}
+            progressRef={playback.progressRef}
+            isPlaying={playback.isPlaying}
           />
 
           <div className="map-intro-card"><span className="intro-ornament">✳</span><div><span className="eyebrow">AN EPIC IN MOTION</span><strong>From Ayodhya to Lanka<br />and home again.</strong><small>30 locations · 8 chapters</small></div></div>
@@ -99,7 +102,7 @@ export function App() {
             <button type="button" onClick={resetView} title="Reset view" aria-label="Reset view"><Compass size={17} /></button>
           </div>
 
-          <div className="map-legend"><span className="legend-label">JOURNEY KEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Forest route</span><span><i className="legend-dashed" /> Ocean crossing / return</span></div>
+          <div className="map-legend"><span className="legend-label">THE JOURNEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Main journey</span><span><i className="legend-dashed" /> Hanuman's journey</span></div>
 
           <LocationPanel
             location={activeLocation}
@@ -114,9 +117,10 @@ export function App() {
 
           <JourneyTimeline
             activeIndex={playback.activeIndex}
-            onSelectStage={(index) => handleSelect(index)}
+            onSelectChapter={(index) => handleSelect(index)}
             isPlaying={playback.isPlaying}
             duration={playback.duration}
+            progress={playback.progress}
             onTogglePlayback={playback.toggle}
             speed={playback.speed}
             onSpeedChange={playback.setSpeed}

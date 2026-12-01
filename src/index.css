@@ -335,3 +335,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Location clusters keep closely spaced sacred places readable at overview zoom. */
+.atlas-marker--cluster {
+  width: 34px;
+  height: 34px;
+}
+.atlas-marker--cluster .atlas-marker__core {
+  width: 19px;
+  height: 19px;
+  border-width: 2px;
+  background: #8f663e;
+}
+.atlas-marker--cluster.is-active .atlas-marker__core {
+  width: 23px;
+  height: 23px;
+  background: #20372a;
+  border: 3px solid #e5c78d;
+}
+.atlas-marker__count {
+  position: absolute;
+  z-index: 4;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1px solid var(--surface-raised);
+  border-radius: 10px;
+  background: var(--forest);
+  color: #fff8e9;
+  font: 700 8px/1 var(--font-sans);
+  box-shadow: 0 1px 4px rgba(0,0,0,.24);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .atlas-marker__count {
+  background: #d8b77d;
+  color: #1d2c23;
+}
+.maplibregl-marker {
+  z-index: var(--z-markers) !important;
+}
+.playback-track span {
+  transform-origin: left center;
+  transition: transform 70ms linear;
+  animation: none;
+}

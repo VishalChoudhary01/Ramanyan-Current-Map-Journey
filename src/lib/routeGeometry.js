@@ -1,0 +1,188 @@
+const EARTH_RADIUS_KM = 6371;
+const toRadians = (value) => (value * Math.PI) / 180;
+const toDegrees = (value) => (value * 180) / Math.PI;
+const clamp01 = (value) => Math.max(0, Math.min(1, value));
+
+export function haversineDistanceKm(from, to) {
+  const latitudeDelta = toRadians(to.lat - from.lat);
+  const longitudeDelta = toRadians(to.lon - from.lon);
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(toRadians(from.lat)) * Math.cos(toRadians(to.lat))
+    * Math.sin(longitudeDelta / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function interpolateGreatCircle(from, to, progress) {
+  const t = clamp01(progress);
+  const lat1 = toRadians(from.lat);
+  const lon1 = toRadians(from.lon);
+  const lat2 = toRadians(to.lat);
+  const lon2 = toRadians(to.lon);
+
+  const start = [
+    Math.cos(lat1) * Math.cos(lon1),
+    Math.cos(lat1) * Math.sin(lon1),
+    Math.sin(lat1),
+  ];
+  const end = [
+    Math.cos(lat2) * Math.cos(lon2),
+    Math.cos(lat2) * Math.sin(lon2),
+    Math.sin(lat2),
+  ];
+
+  const dot = Math.max(-1, Math.min(1, start[0] * end[0] + start[1] * end[1] + start[2] * end[2]));
+  const angle = Math.acos(dot);
+
+  if (angle < 1e-7) {
+    return [
+      from.lon + (to.lon - from.lon) * t,
+      from.lat + (to.lat - from.lat) * t,
+    ];
+  }
+
+  const denominator = Math.sin(angle);
+  const startWeight = Math.sin((1 - t) * angle) / denominator;
+  const endWeight = Math.sin(t * angle) / denominator;
+  const x = startWeight * start[0] + endWeight * end[0];
+  const y = startWeight * start[1] + endWeight * end[1];
+  const z = startWeight * start[2] + endWeight * end[2];
+
+  return [
+    toDegrees(Math.atan2(y, x)),
+    toDegrees(Math.atan2(z, Math.hypot(x, y))),
+  ];
+}
+
+export function sampleGreatCircle(from, to, steps = 48, progress = 1) {
+  const t = clamp01(progress);
+  const count = Math.max(1, Math.ceil(steps * t));
+  return Array.from({ length: count + 1 }, (_, index) => {
+    return interpolateGreatCircle(from, to, (index / count) * t);
+  });
+}
+
+export function createEdgeKey(fromId, toId) {
+  return fromId < toId ? fromId + ':' + toId : toId + ':' + fromId;
+}
+
+export function createRouteSegments(locations, routeGroups) {
+  const seenEdges = new Set();
+  const segments = [];
+
+  routeGroups.forEach((route) => {
+    route.locationIds.slice(0, -1).forEach((fromId, index) => {
+      const toId = route.locationIds[index + 1];
+      const key = createEdgeKey(fromId, toId);
+
+      if (seenEdges.has(key)) return;
+      seenEdges.add(key);
+
+      const from = locations[fromId];
+      const to = locations[toId];
+      if (!from || !to) return;
+
+      segments.push({
+        id: route.id + '-' + fromId + '-' + toId,
+        routeId: route.id,
+        route,
+        fromId,
+        toId,
+        from,
+        to,
+        coordinates: sampleGreatCircle(from, to, 42),
+      });
+    });
+  });
+
+  return segments;
+}
+
+export function createRouteFeatureCollection(segments) {
+  return {
+    type: 'FeatureCollection',
+    features: segments.map((segment) => ({
+      type: 'Feature',
+      id: segment.id,
+      properties: {
+        routeId: segment.routeId,
+        color: segment.route.color,
+        dashed: Boolean(segment.route.dashed),
+      },
+      geometry: {
+        type: 'LineString',
+        coordinates: segment.coordinates,
+      },
+    })),
+  };
+}
+
+export function getCompletedEdgeKeys(journeyLegs, activeIndex) {
+  const completed = new Set();
+
+  journeyLegs.forEach((leg) => {
+    if (leg.fromIndex >= activeIndex) return;
+
+    leg.waypointIds.slice(0, -1).forEach((fromId, index) => {
+      completed.add(createEdgeKey(fromId, leg.waypointIds[index + 1]));
+    });
+  });
+
+  return completed;
+}
+
+export function createCompletedRouteFeatureCollection(segments, journeyLegs, activeIndex) {
+  const completedEdges = getCompletedEdgeKeys(journeyLegs, activeIndex);
+  return createRouteFeatureCollection(
+    segments.filter((segment) => completedEdges.has(createEdgeKey(segment.fromId, segment.toId))),
+  );
+}
+
+export function findJourneyLeg(journeyLegs, activeIndex) {
+  return journeyLegs.find((leg) => leg.fromIndex === activeIndex) || null;
+}
+
+/**
+ * Samples the active playback path by travelled distance rather than by
+ * waypoint count. This keeps the particle's speed visually consistent when
+ * the narrated leg contains more than one geographical segment.
+ */
+export function sampleJourneyPath(locations, waypointIds, progress, stepsPerLeg = 34) {
+  const ids = Array.isArray(waypointIds) ? waypointIds : [];
+  if (ids.length < 2) {
+    const location = locations[ids[0]];
+    return location ? [[location.lon, location.lat]] : [];
+  }
+
+  const legs = ids.slice(0, -1).map((fromId, index) => {
+    const from = locations[fromId];
+    const to = locations[ids[index + 1]];
+    return {
+      from,
+      to,
+      distance: from && to ? haversineDistanceKm(from, to) : 0,
+    };
+  }).filter((leg) => leg.from && leg.to);
+
+  const totalDistance = legs.reduce((sum, leg) => sum + leg.distance, 0);
+  if (!totalDistance) {
+    const first = locations[ids[0]];
+    return first ? [[first.lon, first.lat]] : [];
+  }
+
+  let remainingDistance = totalDistance * clamp01(progress);
+  const coordinates = [];
+
+  legs.forEach((leg) => {
+    if (coordinates.length && remainingDistance <= 0) return;
+
+    const legProgress = leg.distance === 0
+      ? 1
+      : clamp01(remainingDistance / leg.distance);
+    const sampled = sampleGreatCircle(leg.from, leg.to, stepsPerLeg, legProgress);
+    coordinates.push(...(coordinates.length ? sampled.slice(1) : sampled));
+
+    remainingDistance -= leg.distance;
+  });
+
+  return coordinates;
+}
