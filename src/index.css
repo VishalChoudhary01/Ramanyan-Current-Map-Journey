@@ -379,6 +379,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .maplibregl-marker {
   z-index: var(--z-markers) !important;
 }
+.maplibregl-marker.atlas-marker.is-active {
+  z-index: 8 !important;
+}
 .playback-track span {
   transform-origin: left center;
   transition: transform 70ms linear;
@@ -609,4 +612,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .atlas-marker__label small {
     max-width: 144px;
   }
+}
+
+
+/* Keep the selected story marker above both route ribbons and nearby points. */
+.atlas-marker.is-active .atlas-marker__core {
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--saffron) 28%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--saffron) 12%, transparent),
+    0 3px 14px rgba(18, 28, 21, .5);
+}
+.atlas-marker.is-active .atlas-marker__label {
+  min-width: 154px;
+  max-width: 210px;
+  padding: 7px 9px;
+  background: var(--surface-raised);
+  border-width: 1px 1px 1px 3px;
+  border-left-color: var(--saffron);
+}
+.atlas-marker.is-active .atlas-marker__label strong {
+  max-width: 190px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.atlas-marker.is-active .atlas-marker__label small {
+  max-width: 190px;
+  font-size: 8px;
+}
+.atlas-marker:focus-visible .atlas-marker__core {
+  outline: 2px solid var(--saffron);
+  outline-offset: 4px;
 }
