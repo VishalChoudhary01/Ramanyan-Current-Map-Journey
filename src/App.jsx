@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { LngLatBounds } from 'maplibre-gl';
+import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain, } from 'lucide-react';
+import { locations } from './data/locations.js';
+import { useJourneyPlayback } from './hooks/useJourneyPlayback.js';
+import { useTheme } from './hooks/useTheme.js';
+import { InteractiveMap } from './components/map/InteractiveMap.jsx';
+import { LocationPanel } from './components/journey/LocationPanel.jsx';
+import { JourneyTimeline } from './components/journey/JourneyTimeline.jsx';
+import { AllLocationsDialog } from './components/overlays/AllLocationsDialog.jsx';
+import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDialog.jsx';
+
+export function App() {
+  const reducedMotion = useReducedMotion();
+  const { theme, toggleTheme } = useTheme();
+  const [map, setMap] = useState(null);
+  const [panelExpanded, setPanelExpanded] = useState(false);
+  const [locationsOpen, setLocationsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const playback = useJourneyPlayback({ initialStopDuration: 3600 });
+  const activeLocation = locations[playback.activeIndex];
+
+  const handleSelect = useCallback((index, options = {}) => {
+    playback.navigate(index, options);
+    if (window.innerWidth <= 760) setPanelExpanded(true);
+  }, [playback.navigate]);
+
+  const handleMapReady = useCallback((instance) => {
+    setMap(instance);
+  }, []);
+
+  const handleFit = useCallback(() => {
+    if (!map) return;
+    const coordinates = locations.map((location) => [location.lon, location.lat]);
+    const bounds = coordinates.reduce((current, point) => current.extend(point), new LngLatBounds(coordinates[0], coordinates[0]));
+    map.fitBounds(bounds, { padding: { top: 96, right: window.innerWidth > 1180 ? 430 : 70, bottom: 190, left: 64 }, duration: reducedMotion ? 0 : 1450, maxZoom: 5.2 });
+  }, [map, reducedMotion]);
+
+  const zoom = (direction) => map?.easeTo({ zoom: Math.max(3, Math.min(18, map.getZoom() + direction)), duration: reducedMotion ? 0 : 280 });
+  const rotate = (direction) => map?.easeTo({ bearing: map.getBearing() + direction, duration: reducedMotion ? 0 : 420 });
+  const togglePitch = () => map?.easeTo({ pitch: map.getPitch() > 20 ? 0 : 48, duration: reducedMotion ? 0 : 620 });
+  const resetView = () => {
+    playback.setIsPlaying(false);
+    playback.navigate(0, { manual: true, fly: false });
+    if (map) map.easeTo({ center: [79.5, 19.3], zoom: 4.45, pitch: 32, bearing: -7, duration: reducedMotion ? 0 : 900 });
+    setPanelExpanded(false);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+      if (event.code === 'Escape') { setLocationsOpen(false); setSettingsOpen(false); }
+      if (event.code === 'Space' && !locationsOpen && !settingsOpen) { event.preventDefault(); playback.toggle(); }
+      if (event.code === 'ArrowLeft' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex - 1); }
+      if (event.code === 'ArrowRight' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex + 1); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleSelect, locationsOpen, playback.activeIndex, playback.toggle, settingsOpen]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="atlas-app" data-theme={theme}>
+        <header className="topbar">
+          <a className="brand-lockup" href="#top" aria-label="Ramayana Atlas home" onClick={(event) => event.preventDefault()}>
+            <span className="brand-emblem">ॐ</span>
+            <span className="brand-copy"><strong>Ramayana</strong><small>THE SACRED JOURNEY · INTERACTIVE ATLAS</small></span>
+          </a>
+          <div className="topbar-center"><span className="live-dot" /> A geographical story across time</div>
+          <div className="topbar-actions">
+            <button type="button" className="header-action header-action--quiet" onClick={() => setLocationsOpen(true)}><List size={15} /><span>Locations</span></button>
+            <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
+            <button type="button" className="header-action header-action--primary" onClick={playback.toggle}><span className="button-play">{playback.isPlaying ? 'Ⅱ' : <Play size={13} fill="currentColor" />}</span><span>{playback.isPlaying ? 'Pause journey' : playback.navigationRequest > 0 ? 'Resume journey' : 'Start journey'}</span></button>
+          </div>
+        </header>
+
+        <main className="atlas-main">
+          <InteractiveMap
+            locations={locations}
+            activeIndex={playback.activeIndex}
+            theme={theme}
+            onSelect={handleSelect}
+            onMapReady={handleMapReady}
+            navigationRequest={playback.navigationRequest}
+            reducedMotion={Boolean(reducedMotion)}
+          />
+
+          <div className="map-intro-card"><span className="intro-ornament">✳</span><div><span className="eyebrow">AN EPIC IN MOTION</span><strong>From Ayodhya to Lanka<br />and home again.</strong><small>30 locations · 8 chapters</small></div></div>
+
+          <div className="map-tools" aria-label="Map controls">
+            <button type="button" onClick={() => zoom(1)} title="Zoom in" aria-label="Zoom in"><ZoomIn size={17} /></button>
+            <button type="button" onClick={() => zoom(-1)} title="Zoom out" aria-label="Zoom out"><ZoomOut size={17} /></button>
+            <span className="tool-separator" />
+            <button type="button" onClick={handleFit} title="Fit entire route" aria-label="Fit entire route"><Maximize2 size={16} /></button>
+            <button type="button" onClick={() => rotate(-30)} title="Rotate left" aria-label="Rotate left"><RotateCcw size={16} /></button>
+            <button type="button" onClick={() => rotate(30)} title="Rotate right" aria-label="Rotate right"><RotateCw size={16} /></button>
+            <button type="button" onClick={togglePitch} title="Toggle 3D tilt" aria-label="Toggle 3D tilt"><Mountain size={16} /></button>
+            <button type="button" onClick={resetView} title="Reset view" aria-label="Reset view"><Compass size={17} /></button>
+          </div>
+
+          <div className="map-legend"><span className="legend-label">JOURNEY KEY</span><span><i className="legend-point" /> Sacred location</span><span><i className="legend-solid" /> Forest route</span><span><i className="legend-dashed" /> Ocean crossing / return</span></div>
+
+          <LocationPanel
+            location={activeLocation}
+            index={playback.activeIndex}
+            total={locations.length}
+            onPrevious={() => handleSelect(playback.activeIndex - 1)}
+            onNext={() => handleSelect(playback.activeIndex + 1)}
+            expanded={panelExpanded}
+            onToggle={() => setPanelExpanded((value) => !value)}
+            onOpenAll={() => setLocationsOpen(true)}
+          />
+
+          <JourneyTimeline
+            activeIndex={playback.activeIndex}
+            onSelectStage={(index) => handleSelect(index)}
+            isPlaying={playback.isPlaying}
+            duration={playback.duration}
+            onTogglePlayback={playback.toggle}
+            speed={playback.speed}
+            onSpeedChange={playback.setSpeed}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+
+          <div className="bottom-note"><span>TRADITION · GEOGRAPHY · STORY</span><span>Explore at your own pace</span></div>
+        </main>
+
+        <AnimatePresence>
+          {playback.activeIndex === locations.length - 1 && !playback.isPlaying && playback.navigationRequest > 0 && <motion.div className="completion-toast" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><span>✦</span><div><strong>The journey returns home.</strong><small>Explore any chapter again or restart the guided route.</small></div><button type="button" onClick={playback.start}>Replay</button></motion.div>}
+        </AnimatePresence>
+
+        <AllLocationsDialog open={locationsOpen} locations={locations} activeIndex={playback.activeIndex} onClose={() => setLocationsOpen(false)} onSelect={(index) => handleSelect(index)} />
+        <PlaybackSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} speed={playback.speed} onSpeedChange={playback.setSpeed} stopDuration={playback.stopDuration} onDurationChange={playback.setStopDuration} />
+      </div>
+    </MotionConfig>
+  );
+}
