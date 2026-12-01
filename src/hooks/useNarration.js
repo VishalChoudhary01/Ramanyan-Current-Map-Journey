@@ -80,7 +80,10 @@ export function useNarration({
     [location?.id, language],
   );
 
-  useEffect(() => { volumeRef.current = volume; }, [volume]);
+  useEffect(() => {
+    volumeRef.current = volume;
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
   useEffect(() => { voicesRef.current = voices; }, [voices]);
   useEffect(() => { onPlaybackLockRef.current = onPlaybackLock; }, [onPlaybackLock]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
@@ -149,6 +152,13 @@ export function useNarration({
     const startDeviceSpeech = () => {
       if (requestRef.current !== requestId || fallbackStartedRef.current) return;
       fallbackStartedRef.current = true;
+      if (audioRef.current) {
+        audioRef.current.onended = null;
+        audioRef.current.onerror = null;
+        audioRef.current.ontimeupdate = null;
+        audioRef.current.onloadedmetadata = null;
+        audioRef.current = null;
+      }
 
       const synthesis = window.speechSynthesis;
       if (!synthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
