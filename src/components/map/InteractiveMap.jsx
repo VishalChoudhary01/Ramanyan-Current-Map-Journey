@@ -5,6 +5,61 @@ import { haversineDistanceKm } from '../../lib/routeGeometry.js';
 import { createLocationMarkerGroups, updateLocationMarkerLabels } from '../../lib/locationLabelLayout.js';
 import { ThreeRouteLayer } from './ThreeRouteLayer.jsx';
 
+function getMapFocusOffset(map) {
+  const container = map.getContainer();
+  const bounds = container.getBoundingClientRect();
+  const width = bounds.width;
+  const height = bounds.height;
+  const root = container.closest('.atlas-main') || container.parentElement;
+
+  let left = 20;
+  let top = 20;
+  let right = width - 20;
+  let bottom = height - 20;
+
+  const panel = root?.querySelector('.location-panel');
+  if (panel && panel.getClientRects().length) {
+    const rect = panel.getBoundingClientRect();
+    const panelLeft = rect.left - bounds.left;
+    const panelTop = rect.top - bounds.top;
+    const panelWidth = rect.width;
+    const panelHeight = rect.height;
+    const isRightDocked = panelWidth < width * 0.78
+      && rect.right >= bounds.right - 12
+      && panelLeft > width * 0.35;
+
+    if (isRightDocked) {
+      right = Math.min(right, panelLeft - 22);
+    } else if (panelHeight > 0 && panelTop > height * 0.28) {
+      bottom = Math.min(bottom, panelTop - 18);
+    }
+  }
+
+  const timeline = root?.querySelector('.journey-dock');
+  if (timeline && timeline.getClientRects().length) {
+    const rect = timeline.getBoundingClientRect();
+    if (rect.bottom >= bounds.bottom - 8 && rect.top > bounds.top + height * 0.45) {
+      bottom = Math.min(bottom, rect.top - bounds.top - 18);
+    }
+  }
+
+  if (right - left < 150) {
+    left = 20;
+    right = width - 20;
+  }
+  if (bottom - top < 130) {
+    top = 20;
+    bottom = height - 20;
+  }
+
+  const focusX = (left + right) / 2;
+  const focusY = (top + bottom) / 2;
+  return [
+    Math.round(Math.max(-width * 0.42, Math.min(width * 0.42, focusX - width / 2))),
+    Math.round(Math.max(-height * 0.42, Math.min(height * 0.42, focusY - height / 2))),
+  ];
+}
+
 function getCameraFlight(map, previous, target, reducedMotion) {
   const distance = previous ? haversineDistanceKm(previous, target) : 1500;
   if (distance < 1.2) {
@@ -15,7 +70,7 @@ function getCameraFlight(map, previous, target, reducedMotion) {
         zoom: Math.max(map.getZoom(), 6.8),
         pitch: map.getPitch(),
         bearing: map.getBearing(),
-        offset: [-140, 0],
+        offset: getMapFocusOffset(map),
         duration: reducedMotion ? 0 : 420,
       },
     };
@@ -31,7 +86,7 @@ function getCameraFlight(map, previous, target, reducedMotion) {
       zoom,
       pitch: distance > 700 ? 34 : 44,
       bearing: map.getBearing(),
-      offset: [-140, 0],
+      offset: getMapFocusOffset(map),
       duration,
       curve: 1.24,
       speed: 0.78,

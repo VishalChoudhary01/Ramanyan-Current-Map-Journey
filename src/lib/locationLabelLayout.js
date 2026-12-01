@@ -103,6 +103,12 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
 
     group.element.classList.toggle('is-active', active);
     group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
+    group.element.toggleAttribute('aria-current', active);
+    const markerWrapper = group.element.parentElement;
+    if (markerWrapper?.classList.contains('maplibregl-marker')) {
+      markerWrapper.classList.toggle('atlas-marker-wrapper--active', active);
+      markerWrapper.style.zIndex = active ? '30' : '4';
+    }
     group.labelName.textContent = group.indices.length > 1 && !active
       ? group.indices.length + ' story moments'
       : location.name;

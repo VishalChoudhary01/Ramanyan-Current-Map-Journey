@@ -379,8 +379,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .maplibregl-marker {
   z-index: var(--z-markers) !important;
 }
-.maplibregl-marker.atlas-marker.is-active {
-  z-index: 8 !important;
+.maplibregl-marker.atlas-marker-wrapper--active {
+  z-index: 30 !important;
 }
 .playback-track span {
   transform-origin: left center;
