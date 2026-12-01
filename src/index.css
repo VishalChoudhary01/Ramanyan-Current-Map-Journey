@@ -335,3 +335,355 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Location clusters keep closely spaced sacred places readable at overview zoom. */
+.atlas-marker--cluster {
+  width: 34px;
+  height: 34px;
+}
+.atlas-marker--cluster .atlas-marker__core {
+  width: 19px;
+  height: 19px;
+  border-width: 2px;
+  background: #8f663e;
+}
+.atlas-marker--cluster.is-active .atlas-marker__core {
+  width: 23px;
+  height: 23px;
+  background: #20372a;
+  border: 3px solid #e5c78d;
+}
+.atlas-marker__count {
+  position: absolute;
+  z-index: 4;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1px solid var(--surface-raised);
+  border-radius: 10px;
+  background: var(--forest);
+  color: #fff8e9;
+  font: 700 8px/1 var(--font-sans);
+  box-shadow: 0 1px 4px rgba(0,0,0,.24);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .atlas-marker__count {
+  background: #d8b77d;
+  color: #1d2c23;
+}
+.maplibregl-marker {
+  z-index: var(--z-markers) !important;
+}
+.maplibregl-marker.atlas-marker-wrapper--active {
+  z-index: 30 !important;
+}
+.playback-track span {
+  transform-origin: left center;
+  transition: transform 70ms linear;
+  animation: none;
+}
+
+.legend-return {
+  width: 20px;
+  height: 0;
+  border-top: 2px dashed #78a39a;
+}
+
+
+/* Named map markers: pair every epic location with a present-day map reference. */
+.atlas-marker {
+  width: 26px;
+  height: 28px;
+  overflow: visible;
+}
+.atlas-marker__label {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 19px;
+  display: none;
+  min-width: 126px;
+  max-width: 190px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 82%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface-raised) 96%, transparent);
+  color: var(--ink-strong);
+  text-align: left;
+  box-shadow: 0 3px 12px rgba(20, 27, 21, .16);
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.atlas-marker.has-label .atlas-marker__label {
+  display: flex;
+  opacity: 1;
+  transform: translateY(-50%);
+}
+.atlas-marker__label strong {
+  overflow: hidden;
+  color: var(--ink-strong);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+.atlas-marker__label small {
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+}
+.atlas-marker.is-active .atlas-marker__label {
+  border-color: color-mix(in srgb, var(--saffron) 65%, var(--line));
+  box-shadow: 0 5px 17px rgba(27, 35, 26, .2);
+}
+.atlas-marker--cluster .atlas-marker__label {
+  min-width: 145px;
+}
+.active-location-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--saffron) 38%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--saffron) 10%, var(--surface-raised));
+  color: var(--saffron);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.active-location-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--saffron);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--saffron) 17%, transparent);
+}
+.present-day-title {
+  margin-top: 5px;
+  color: var(--saffron);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.location-identification {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.45;
+}
+.location-region { margin-top: 7px; }
+.location-title { overflow-wrap: anywhere; }
+.list-copy small + small { margin-top: 1px; }
+.location-list-item.selected .list-copy strong { color: var(--ink-strong); }
+.location-list-item.selected .list-copy small:first-of-type {
+  color: var(--saffron);
+  font-weight: 650;
+}
+.three-route-canvas {
+  z-index: var(--z-route);
+  pointer-events: none;
+}
+
+.atlas-marker.is-active .atlas-marker__label::before {
+  content: "ACTIVE LOCATION";
+  color: var(--saffron);
+  font-size: 6px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+
+
+/* Collision-aware geographical labels */
+.atlas-marker {
+  overflow: visible;
+}
+.atlas-marker__label {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  visibility: hidden;
+  flex-direction: column;
+  width: max-content;
+  min-width: 126px;
+  max-width: 194px;
+  gap: 2px;
+  padding: 5px 7px 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 72%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--saffron) 74%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
+  color: var(--ink-strong);
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(20, 27, 21, .12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease, border-color .16s ease;
+}
+.atlas-marker__label[data-placement="right"] {
+  top: 50%;
+  left: 19px;
+  transform: translateY(-50%) translateX(-3px);
+}
+.atlas-marker__label[data-placement="left"] {
+  top: 50%;
+  right: 19px;
+  transform: translateY(-50%) translateX(3px);
+}
+.atlas-marker__label[data-placement="top"] {
+  left: 50%;
+  bottom: 19px;
+  transform: translateX(-50%) translateY(3px);
+}
+.atlas-marker__label[data-placement="bottom"] {
+  top: 19px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-3px);
+}
+.atlas-marker.has-label .atlas-marker__label {
+  visibility: visible;
+  opacity: 1;
+}
+.atlas-marker.has-label .atlas-marker__label[data-placement="right"],
+.atlas-marker.has-label .atlas-marker__label[data-placement="left"] {
+  transform: translateY(-50%) translateX(0);
+}
+.atlas-marker.has-label .atlas-marker__label[data-placement="top"],
+.atlas-marker.has-label .atlas-marker__label[data-placement="bottom"] {
+  transform: translateX(-50%) translateY(0);
+}
+.atlas-marker__label strong {
+  max-width: 178px;
+  color: var(--ink-strong);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.atlas-marker__label small {
+  max-width: 178px;
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+}
+.atlas-marker.is-active .atlas-marker__label {
+  border-color: color-mix(in srgb, var(--saffron) 68%, var(--line));
+  border-left-color: var(--saffron);
+  box-shadow: 0 5px 17px rgba(27, 35, 26, .2);
+}
+.atlas-marker.is-active .atlas-marker__label::before {
+  content: "ACTIVE LOCATION";
+  color: var(--saffron);
+  font-size: 6px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+.atlas-marker.is-active { z-index: 8 !important; }
+.atlas-marker__core { position: relative; z-index: 2; }
+.atlas-marker__halo { pointer-events: none; }
+.atlas-marker--cluster .atlas-marker__count { pointer-events: none; }
+
+@media (max-width: 700px) {
+  .atlas-marker__label {
+    min-width: 116px;
+    max-width: 158px;
+    padding: 4px 6px;
+  }
+  .atlas-marker__label strong,
+  .atlas-marker__label small {
+    max-width: 144px;
+  }
+}
+
+
+/* Keep the selected story marker above both route ribbons and nearby points. */
+.atlas-marker.is-active .atlas-marker__core {
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--saffron) 28%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--saffron) 12%, transparent),
+    0 3px 14px rgba(18, 28, 21, .5);
+}
+.atlas-marker.is-active .atlas-marker__label {
+  min-width: 154px;
+  max-width: 210px;
+  padding: 7px 9px;
+  background: var(--surface-raised);
+  border-width: 1px 1px 1px 3px;
+  border-left-color: var(--saffron);
+}
+.atlas-marker.is-active .atlas-marker__label strong {
+  max-width: 190px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.atlas-marker.is-active .atlas-marker__label small {
+  max-width: 190px;
+  font-size: 8px;
+}
+.atlas-marker:focus-visible .atlas-marker__core {
+  outline: 2px solid var(--saffron);
+  outline-offset: 4px;
+}
+
+
+/* Shared map-pixel overlay: the Three.js route and HTML location pins use
+   map.project() coordinates relative to .map-canvas. Keep them as siblings. */
+.map-canvas {
+  isolation: isolate;
+}
+.three-route-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-route);
+  pointer-events: none;
+}
+.atlas-marker {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+  transform: translate3d(0, 0, 0) translate(-50%, -50%);
+  z-index: var(--z-markers);
+  pointer-events: auto;
+}
+.atlas-marker.is-active {
+  z-index: 30 !important;
+}
+
+
+/* Story progression: future points stay on the map without labels. Visited
+   points and their labels remain present but intentionally recede visually. */
+.atlas-marker {
+  transition: opacity .22s ease;
+}
+.atlas-marker.is-upcoming {
+  opacity: .68;
+}
+.atlas-marker.is-previous {
+  opacity: .46;
+}
+.atlas-marker.is-active {
+  opacity: 1;
+}
