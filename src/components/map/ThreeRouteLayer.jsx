@@ -245,9 +245,8 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       const head = map.project(coordinates[coordinates.length - 1]);
       particle.position.set(head.x, head.y, 7);
       glow.position.set(head.x, head.y, 5);
-      const pulse = state.reducedMotion ? 1 : 1 + Math.sin(time * 0.004) * 0.055;
-      glow.scale.setScalar(state.reducedMotion ? 31 : 37 * pulse);
-      glowMaterial.opacity = state.reducedMotion ? 0.42 : 0.72 + (pulse - 1) * 0.75;
+      glow.scale.setScalar(state.reducedMotion ? 31 : 37);
+      glowMaterial.opacity = state.reducedMotion ? 0.42 : 0.72;
 
       trailGlow.material.color.set(leg.color);
       trailCore.material.color.set(leg.color);

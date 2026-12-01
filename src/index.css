@@ -495,3 +495,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index: var(--z-route);
   pointer-events: none;
 }
+
+.atlas-marker.is-active .atlas-marker__label::before {
+  content: "ACTIVE LOCATION";
+  color: var(--saffron);
+  font-size: 6px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
