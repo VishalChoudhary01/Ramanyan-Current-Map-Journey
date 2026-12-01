@@ -325,9 +325,12 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
           const dimensions = bounds.getSize(new THREE.Vector3());
           logoSize = Math.max(dimensions.x, dimensions.y, 5.3);
 
-          animatedOm.scale.setScalar(0.72);
-          animatedOm.position.set(0, 0, -2.2);
-          animatedOm.rotation.set(-0.2, -0.28, 0.06);
+          // Begin near the camera so the symbol feels like it is arriving
+          // from the viewer's space, then travel back to its natural size.
+          const approachDepth = Math.min(16, Math.max(12, logoSize * 2.35));
+          animatedOm.scale.setScalar(1.08);
+          animatedOm.position.set(0, 0, approachDepth);
+          animatedOm.rotation.set(-0.42, 0, 0.075);
 
           resize();
           setFallbackMode(false);
