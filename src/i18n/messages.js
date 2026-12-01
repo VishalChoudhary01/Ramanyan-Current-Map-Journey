@@ -136,7 +136,7 @@ export const messages = {
     listen: 'इस भाग को सुनें',
     narrationPreparing: 'प्राकृतिक आवाज़ तैयार हो रही है…',
     narrationLoading: 'रिकॉर्डिंग लोड हो रही है…',
-    narrationMissing: 'इस स्थान की प्राकृतिक रिकॉर्डिंग उपलब्ध नहीं है। यात्रा यहीं रुक गई है।'
+    narrationMissing: 'इस स्थान की प्राकृतिक रिकॉर्डिंग उपलब्ध नहीं है। यात्रा यहीं रुक गई है।',
     pauseAudio: 'कथा रोकें',
     resumeAudio: 'कथा फिर सुनें',
     stopAudio: 'सुनना बंद करें',
