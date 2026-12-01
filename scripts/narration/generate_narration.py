@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -11,76 +11,49 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-import torch
-from parler_tts import ParlerTTSForConditionalGeneration
-from transformers import AutoTokenizer
+from huggingface_hub import hf_hub_download
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_PATH = ROOT / "scripts" / "narration" / "output" / "narration-scripts.json"
 MANIFEST_PATH = ROOT / "src" / "data" / "narrationManifest.json"
 AUDIO_ROOT = ROOT / "public" / "audio" / "narration"
-MODEL_ID = "ai4bharat/indic-parler-tts"
+MODEL_ID = "bodhan-ai/indic-speak"
 
-VOICE_DESCRIPTIONS = {
-    "en": (
-        "Thoma speaks in a warm, clear Indian English male voice. "
-        "He narrates an epic story like a thoughtful audiobook narrator, "
-        "with natural phrasing, gentle expressive changes, measured pacing, "
-        "and short pauses at sentence boundaries. The recording is close, "
-        "dry, and very clear, with no music or background noise."
-    ),
-    "hi": (
-        "Rohit speaks in a warm, clear Hindi male voice. "
-        "He narrates an epic story like a thoughtful audiobook narrator, "
-        "with natural phrasing, gentle expressive changes, measured pacing, "
-        "and short pauses at sentence boundaries. The recording is close, "
-        "dry, and very clear, with no music or background noise."
-    ),
-}
+# Use the same speaker in both languages to keep the storyteller's identity
+# consistent. "Amit" is listed for both Hindi and Indian English in the model card.
+SPEAKER = "Amit"
+STYLE = (
+    "A warm, clear and expressive Indian storyteller narrating an epic audiobook. "
+    "Natural conversational phrasing, unhurried pace, gentle emphasis on important "
+    "names and moments, and calm pauses between sentences. Very clear audio, "
+    "close studio recording, no music and no background noise."
+)
+SAMPLE_RATE = 24_000
 
 
-def split_text(text: str, max_chars: int = 300) -> list[str]:
-    """Split only between complete sentences where possible."""
-    sentences = re.split(r"(?<=[.!?।॥])\s+", text.strip())
-    chunks: list[str] = []
-    current = ""
+def load_tts():
+    """Load the model's own inference helper without copying model weights."""
+    inference_file = hf_hub_download(
+        repo_id=MODEL_ID,
+        filename="inference.py",
+    )
+    inference_dir = str(Path(inference_file).parent)
+    if inference_dir not in sys.path:
+        sys.path.insert(0, inference_dir)
 
-    for sentence in sentences:
-        sentence = sentence.strip()
-        if not sentence:
-            continue
+    module = importlib.import_module("inference")
+    tts_class = getattr(module, "TTS", None)
+    if tts_class is None:
+        raise RuntimeError(
+            "The Indic-Speak model repository does not expose inference.TTS. "
+            "Check the model card for updated inference instructions."
+        )
 
-        if len(sentence) > max_chars:
-            words = sentence.split()
-            fragments: list[str] = []
-            fragment = ""
-            for word in words:
-                candidate = f"{fragment} {word}".strip()
-                if len(candidate) > max_chars and fragment:
-                    fragments.append(fragment)
-                    fragment = word
-                else:
-                    fragment = candidate
-            if fragment:
-                fragments.append(fragment)
-        else:
-            fragments = [sentence]
-
-        for fragment in fragments:
-            candidate = f"{current} {fragment}".strip()
-            if len(candidate) > max_chars and current:
-                chunks.append(current)
-                current = fragment
-            else:
-                current = candidate
-
-    if current:
-        chunks.append(current)
-
-    return chunks
+    print(f"Loading {MODEL_ID}. The first run downloads the model weights.")
+    return tts_class(MODEL_ID)
 
 
-def ensure_manifest() -> dict:
+def read_manifest() -> dict:
     if MANIFEST_PATH.exists():
         try:
             value = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -88,7 +61,7 @@ def ensure_manifest() -> dict:
                 return value
         except json.JSONDecodeError:
             pass
-    return {"version": 1, "items": {}}
+    return {"version": 1, "engine": MODEL_ID, "items": {}}
 
 
 def write_manifest(manifest: dict) -> None:
@@ -99,93 +72,63 @@ def write_manifest(manifest: dict) -> None:
     )
 
 
-def load_model():
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    dtype = torch.float16 if device == "cuda" else torch.float32
-    print(f"Loading {MODEL_ID} on {device} ({dtype})...")
-    model = ParlerTTSForConditionalGeneration.from_pretrained(
-        MODEL_ID,
-        torch_dtype=dtype,
-        low_cpu_mem_usage=True,
-    ).to(device)
-    model.eval()
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-    description_tokenizer = AutoTokenizer.from_pretrained(
-        model.config.text_encoder._name_or_path
-    )
-    return model, tokenizer, description_tokenizer, device
+def to_mono_float32(audio: object) -> np.ndarray:
+    samples = np.asarray(audio, dtype=np.float32).squeeze()
+    if samples.ndim == 2:
+        # Models may return [channels, frames] or [frames, channels].
+        if samples.shape[0] <= 2:
+            samples = samples.mean(axis=0)
+        else:
+            samples = samples.mean(axis=1)
+    if samples.ndim != 1 or samples.size == 0:
+        raise RuntimeError("Indic-Speak returned an empty or unsupported audio shape.")
+    return np.nan_to_num(samples, copy=False)
 
 
-def generate_audio(model, tokenizer, description_tokenizer, device: str, text: str, language: str):
-    pieces = split_text(text)
-    generated: list[np.ndarray] = []
-    sample_rate = int(model.config.sampling_rate)
-    silence = np.zeros(int(sample_rate * 0.32), dtype=np.float32)
-    description = VOICE_DESCRIPTIONS[language]
+def save_track(tts, text: str, language: str, location_id: str, overwrite: bool) -> str:
+    output_dir = AUDIO_ROOT / language
+    output_dir.mkdir(parents=True, exist_ok=True)
+    wav_path = output_dir / f"{location_id}.wav"
+    mp3_path = output_dir / f"{location_id}.mp3"
 
-    for index, piece in enumerate(pieces, start=1):
-        print(f"    speech part {index}/{len(pieces)} ({len(piece)} characters)")
-        description_inputs = description_tokenizer(
-            description,
-            return_tensors="pt",
-        ).to(device)
-        prompt_inputs = tokenizer(
-            piece,
-            return_tensors="pt",
-        ).to(device)
+    if not overwrite and (mp3_path.exists() or wav_path.exists()):
+        existing = mp3_path if mp3_path.exists() else wav_path
+        print(f"Keeping existing {language}/{location_id}")
+        return f"/audio/narration/{language}/{existing.name}"
 
-        with torch.inference_mode():
-            output = model.generate(
-                input_ids=description_inputs.input_ids,
-                attention_mask=description_inputs.attention_mask,
-                prompt_input_ids=prompt_inputs.input_ids,
-                prompt_attention_mask=prompt_inputs.attention_mask,
-            )
+    print(f"Generating {language.upper()} story for place {location_id}...")
+    # Each location is sent as one complete script. Indic-Speak is designed for
+    # long-form speech; never generate tiny sentence fragments that sound stitched.
+    audio = to_mono_float32(tts(text, speaker=SPEAKER, style=STYLE))
+    sf.write(wav_path, audio, SAMPLE_RATE, subtype="PCM_16")
 
-        audio = output.detach().float().cpu().numpy().squeeze()
-        if audio.ndim != 1 or audio.size == 0:
-            raise RuntimeError(f"Model returned an invalid audio segment for: {piece[:80]}")
-        audio = np.nan_to_num(audio.astype(np.float32), copy=False)
-        peak = float(np.max(np.abs(audio)))
-        if peak > 0:
-            audio = audio / max(1.0, peak)
-        generated.append(audio)
-        if index < len(pieces):
-            generated.append(silence)
-
-        del output
-        if device == "cuda":
-            torch.cuda.empty_cache()
-
-    return np.concatenate(generated), sample_rate
-
-
-def encode_audio(wav_path: Path, final_path: Path) -> str:
     ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        final_path = final_path.with_suffix(".wav")
-        shutil.move(str(wav_path), str(final_path))
-        return final_path.suffix
+    if ffmpeg:
+        subprocess.run(
+            [
+                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(wav_path),
+                "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE),
+                "-codec:a", "libmp3lame", "-b:a", "96k",
+                str(mp3_path),
+            ],
+            check=True,
+        )
+        wav_path.unlink(missing_ok=True)
+        return f"/audio/narration/{language}/{mp3_path.name}"
 
-    command = [
-        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(wav_path),
-        "-vn", "-ac", "1", "-ar", "24000",
-        "-codec:a", "libmp3lame", "-b:a", "96k",
-        str(final_path),
-    ]
-    subprocess.run(command, check=True)
-    wav_path.unlink(missing_ok=True)
-    return final_path.suffix
+    print("FFmpeg not found; keeping the uncompressed WAV file.")
+    return f"/audio/narration/{language}/{wav_path.name}"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Generate complete Hindi and Indian-English narration files."
+        description="Generate complete Hindi and Indian-English Ramayana story narration."
     )
     parser.add_argument("--language", choices=["en", "hi", "all"], default="all")
     parser.add_argument("--location", type=int, help="Generate one location ID only.")
-    parser.add_argument("--overwrite", action="store_true", help="Replace existing audio files.")
+    parser.add_argument("--limit", type=int, help="Generate only the first N locations.")
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing tracks.")
     args = parser.parse_args()
 
     if not SCRIPTS_PATH.exists():
@@ -194,47 +137,47 @@ def main() -> int:
 
     payload = json.loads(SCRIPTS_PATH.read_text(encoding="utf-8"))
     scripts = payload.get("scripts", {})
-    manifest = ensure_manifest()
+    if not isinstance(scripts, dict) or not scripts:
+        print("The exported narration file contains no locations.", file=sys.stderr)
+        return 1
 
     selected_languages = ["en", "hi"] if args.language == "all" else [args.language]
     selected_ids = [str(args.location)] if args.location is not None else list(scripts)
+    if args.limit is not None:
+        selected_ids = selected_ids[:max(0, args.limit)]
+
     unknown = [location_id for location_id in selected_ids if location_id not in scripts]
     if unknown:
         print(f"Unknown location IDs: {', '.join(unknown)}", file=sys.stderr)
         return 1
 
-    model, tokenizer, description_tokenizer, device = load_model()
+    manifest = read_manifest()
+    tts = load_tts()
 
     for location_id in selected_ids:
         for language in selected_languages:
-            text = scripts[location_id].get(language, "").strip()
+            text = str(scripts[location_id].get(language, "")).strip()
             if not text:
-                print(f"Skipping location {location_id} ({language}): empty script")
+                print(f"Skipping place {location_id} ({language}): empty script")
                 continue
 
-            output_dir = AUDIO_ROOT / language
-            output_dir.mkdir(parents=True, exist_ok=True)
-            output_path = output_dir / f"{location_id}.mp3"
             existing = manifest["items"].get(location_id, {}).get(language)
             if existing and not args.overwrite:
                 existing_path = ROOT / "public" / existing.lstrip("/")
                 if existing_path.exists():
-                    print(f"Skipping existing {language}/{location_id}")
+                    print(f"Keeping existing {language}/{location_id}")
                     continue
 
-            print(f"Generating {language.upper()} narration for location {location_id}...")
-            with tempfile.TemporaryDirectory(prefix="ramayana-tts-") as temp_dir:
-                wav_path = Path(temp_dir) / f"{location_id}.wav"
-                audio, sample_rate = generate_audio(
-                    model, tokenizer, description_tokenizer, device, text, language
-                )
-                sf.write(wav_path, audio, sample_rate, subtype="PCM_16")
-                extension = encode_audio(wav_path, output_path)
-                relative_path = f"/audio/narration/{language}/{location_id}{extension}"
-
-            manifest["items"].setdefault(location_id, {})[language] = relative_path
+            relative_path = save_track(
+                tts,
+                text,
+                language,
+                location_id,
+                args.overwrite,
+            )
+            manifest.setdefault("items", {}).setdefault(location_id, {})[language] = relative_path
+            manifest["engine"] = MODEL_ID
             write_manifest(manifest)
-            print(f"Saved {relative_path}")
 
     print(f"Manifest updated: {MANIFEST_PATH}")
     return 0
