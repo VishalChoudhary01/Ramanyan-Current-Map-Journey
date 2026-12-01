@@ -42,6 +42,11 @@ export function App() {
     playback.navigate(playback.activeIndex + 1, { manual: false, fly: true });
   }, [autoNarrate, displayLocations.length, playback.activeIndex, playback.navigate, playback.setIsPlaying]);
 
+  const handleNarrationError = useCallback(() => {
+    setAutoNarrate(false);
+    playback.setIsPlaying(false);
+  }, [playback.setIsPlaying]);
+
   const narration = useNarration({
     location: activeLocation,
     language,
@@ -49,6 +54,7 @@ export function App() {
     journeyPlaying: playback.isPlaying,
     onPlaybackLock: setNarrationHold,
     onComplete: handleNarrationComplete,
+    onError: handleNarrationError,
   });
 
   const handleSelect = useCallback((index, options = {}) => {
@@ -74,11 +80,14 @@ export function App() {
   }, [autoNarrate, narration.stop]);
 
   const toggleJourney = useCallback(() => {
-    if (playback.isPlaying && narration.speaking) {
+    if (
+      (playback.isPlaying && narration.speaking)
+      || (!playback.isPlaying && narration.paused)
+    ) {
       narration.togglePlayback();
     }
     playback.toggle();
-  }, [narration.speaking, narration.togglePlayback, playback.isPlaying, playback.toggle]);
+  }, [narration.paused, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.toggle]);
 
   const handleMapReady = useCallback((instance) => {
     setMap(instance);
@@ -116,13 +125,13 @@ export function App() {
         || target.isContentEditable
       )) return;
       if (event.code === 'Escape') { setLocationsOpen(false); setSettingsOpen(false); }
-      if (event.code === 'Space' && !locationsOpen && !settingsOpen) { event.preventDefault(); playback.toggle(); }
+      if (event.code === 'Space' && !locationsOpen && !settingsOpen) { event.preventDefault(); toggleJourney(); }
       if (event.code === 'ArrowLeft' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex - 1); }
       if (event.code === 'ArrowRight' && !locationsOpen && !settingsOpen) { event.preventDefault(); handleSelect(playback.activeIndex + 1); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelect, locationsOpen, playback.activeIndex, playback.toggle, settingsOpen]);
+  }, [handleSelect, locationsOpen, playback.activeIndex, settingsOpen, toggleJourney]);
 
   return (
     <MotionConfig reducedMotion="user">
