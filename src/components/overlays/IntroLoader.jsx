@@ -115,16 +115,16 @@ function createExtrudedEmblem(svgMarkup) {
   face.position.set(64, 64, 4.65);
   root.add(face);
 
-  const outerRimGeometry = new THREE.TorusGeometry(57.4, 1.65, 12, 160);
+  const outerRimGeometry = new THREE.TorusGeometry(60.2, 1.25, 12, 160);
   geometries.push(outerRimGeometry);
   const outerRim = new THREE.Mesh(outerRimGeometry, materials.rim);
-  outerRim.position.set(64, 64, 5.62);
+  outerRim.position.set(64, 64, 8.62);
   root.add(outerRim);
 
   const innerRimGeometry = new THREE.TorusGeometry(51.2, 0.48, 8, 160);
   geometries.push(innerRimGeometry);
   const innerRim = new THREE.Mesh(innerRimGeometry, materials.bronze);
-  innerRim.position.set(64, 64, 5.62);
+  innerRim.position.set(64, 64, 8.58);
   root.add(innerRim);
 
   data.paths.forEach((path, pathIndex) => {
@@ -231,6 +231,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
     let entranceComplete = false;
     let frameId = 0;
     let fallbackTimer = 0;
+    let completionTimer = 0;
     let resizeObserver = null;
     let resizeHandler = null;
     let renderer = null;
@@ -279,6 +280,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       if (disposed) return;
       disposed = true;
       window.clearTimeout(fallbackTimer);
+      window.clearTimeout(completionTimer);
       releaseGraphicsResources();
     };
 
@@ -287,7 +289,9 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       finished = true;
       disposeRenderer();
       setVisible(false);
-      onCompleteRef.current?.();
+      completionTimer = window.setTimeout(() => {
+        onCompleteRef.current?.();
+      }, 480);
     };
     finishRef.current = finish;
 
