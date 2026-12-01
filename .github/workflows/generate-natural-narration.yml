@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/natural-story-narration
+      - feature/scene-by-scene-narration
     paths:
       - '.github/workflows/generate-natural-narration.yml'
       - 'scripts/narration/**'
@@ -51,7 +52,7 @@ jobs:
         run: python -m pip install -r scripts/narration/requirements.txt
 
       - name: Generate the Hindi and Indian-English recordings
-        run: python scripts/narration/generate_narration.py --language all
+        run: python scripts/narration/generate_narration.py --language all --overwrite
 
       - name: Commit the generated MP3 files and manifest
         shell: bash

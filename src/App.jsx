@@ -194,7 +194,7 @@ export function App() {
       <div className="atlas-app" data-theme={theme}>
         <header className="topbar">
           <a className="brand-lockup" href="#top" aria-label="Ramayana home" onClick={(event) => event.preventDefault()}>
-            <span className="brand-emblem">ॐ</span>
+            <span className="brand-emblem"><img src="/ramayana-mark.svg" alt="" /></span>
             <span className="brand-copy"><strong>Ramayana</strong><small>{t('brandTagline')}</small></span>
           </a>
           <div className="topbar-actions">

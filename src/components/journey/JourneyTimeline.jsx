@@ -27,7 +27,7 @@ export function JourneyTimeline({
   }, [activeChapter.id]);
 
   return (
-    <div className="journey-dock">
+    <div className="journey-dock" aria-label={t('timelineTitle')}>
       <div className="dock-topline">
         <div className="dock-title-wrap">
           <span className="dock-kicker">{t('timelineEyebrow')}</span>
@@ -60,6 +60,7 @@ export function JourneyTimeline({
               className={'stage-stop' + (active ? ' is-active' : '') + (complete ? ' is-complete' : '')}
               onClick={() => onSelectChapter(chapter.start)}
               aria-current={active ? 'step' : undefined}
+              title={chapter.title}
               aria-label={chapter.title}
             >
               <span className="stage-node"><span /></span>
@@ -86,6 +87,15 @@ export function JourneyTimeline({
         <button className="speed-button" type="button" onClick={onOpenSettings} title={t('settings')}>
           {speed.toFixed(speed % 1 ? 2 : 0)}× <span>·</span> {t('settings')}
         </button>
+      </div>
+      <div className="dock-attribution" aria-label="Map data credits">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          © OpenStreetMap contributors
+        </a>
+        <span aria-hidden="true">·</span>
+        <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
+          © OpenMapTiles
+        </a>
       </div>
     </div>
   );
