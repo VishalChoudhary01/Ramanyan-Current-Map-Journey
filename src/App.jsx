@@ -109,18 +109,21 @@ export function App() {
   }, [narration.stop, playback.progressRef, playback.setProgress]);
 
   const handleNarrationToggle = useCallback(() => {
-    if (autoNarrate && playback.isPlaying && narration.mode === 'auto') {
+    if (autoNarrate && narration.mode === 'auto') {
       if (narration.speaking || narration.loading) {
         narration.pause();
         playback.setIsPlaying(false);
       } else if (narration.paused) {
         playback.setIsPlaying(true);
+      } else {
+        narration.play('auto');
+        playback.setIsPlaying(true);
       }
       return;
     }
-    if (playback.isPlaying && !autoNarrate) playback.setIsPlaying(false);
+    if (playback.isPlaying) playback.setIsPlaying(false);
     narration.togglePlayback();
-  }, [autoNarrate, narration.loading, narration.mode, narration.pause, narration.paused, narration.resume, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.setIsPlaying]);
+  }, [autoNarrate, narration.loading, narration.mode, narration.pause, narration.paused, narration.play, narration.speaking, narration.togglePlayback, playback.isPlaying, playback.setIsPlaying]);
 
   const toggleJourney = useCallback(() => {
     if (playback.isPlaying) {
@@ -138,8 +141,9 @@ export function App() {
       }
       return;
     }
+    if (autoNarrate && narration.mode === 'auto' && narration.error) narration.play('auto');
     playback.setIsPlaying(true);
-  }, [autoNarrate, displayLocations.length, narration.mode, narration.pause, narration.paused, narration.resume, playback.activeIndex, playback.navigate, playback.setIsPlaying, playback.start, playback.isPlaying]);
+  }, [autoNarrate, displayLocations.length, narration.error, narration.mode, narration.pause, narration.play, narration.stop, playback.activeIndex, playback.navigate, playback.setIsPlaying, playback.start, playback.isPlaying]);
 
   const handleMapReady = useCallback((instance) => {
     setMap(instance);
