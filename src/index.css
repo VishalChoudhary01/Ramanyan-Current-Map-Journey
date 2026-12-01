@@ -104,10 +104,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .map-canvas { z-index: 1; }
 .three-route-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: var(--z-route); pointer-events: none; }
 .maplibregl-canvas { outline: none; }
-.maplibregl-ctrl-bottom-left { left: 19px !important; top: 137px !important; bottom: auto !important; z-index: 8 !important; }
-.maplibregl-ctrl-attrib { font: 8px/1.4 var(--font-sans) !important; color: #667268 !important; background: rgba(250,248,241,.84) !important; border: 1px solid rgba(120,130,118,.18); border-radius: 4px 4px 0 0; }
-:root[data-theme="dark"] .maplibregl-ctrl-attrib { background: rgba(24,35,28,.84) !important; color: #bec9bd !important; }
-.maplibregl-ctrl-attrib a { color: inherit !important; }
 .atlas-marker { position: relative; width: 26px; height: 26px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; z-index: var(--z-markers); }
 .atlas-marker__core { position: relative; z-index: 2; display: block; width: 12px; height: 12px; border: 2px solid #fff8e9; border-radius: 50%; background: #bc793e; box-shadow: 0 2px 8px rgba(37,34,24,.4); transition: width .25s ease, height .25s ease, background .25s ease; }
 .atlas-marker__halo { position: absolute; z-index: 1; width: 25px; height: 25px; border: 1px solid rgba(190,122,60,.4); border-radius: 50%; opacity: 0; transform: scale(.72); transition: opacity .25s ease, transform .35s ease; }
@@ -317,8 +313,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dock-controls { margin-top: 6px; gap: 8px; }
   .dock-play { font-size: 7px; }
   .speed-button { font-size: 7px; }
-  .maplibregl-ctrl-bottom-left { top: 102px !important; left: 8px !important; }
-  .maplibregl-ctrl-attrib { max-width: 185px; font-size: 7px !important; }
   .dialog-backdrop { padding: 10px; align-items: end; }
   .locations-dialog, .settings-dialog { max-height: 86vh; padding: 17px; border-radius: 10px 10px 7px 7px; }
   .dialog-header h2 { font-size: 23px; }
@@ -1239,4 +1233,54 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .location-panel { bottom: 108px; }
   .journey-dock { min-height: 84px; }
   .map-intro-card { top: 6px; }
+}
+
+
+/* Required map credits remain available without the floating attribution badge. */
+.dock-attribution {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 4px;
+  color: var(--muted-soft);
+  font-size: 7px;
+  line-height: 1.35;
+}
+.dock-attribution a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+.dock-attribution a:hover,
+.dock-attribution a:focus-visible {
+  color: var(--saffron);
+  text-decoration: underline;
+}
+.dock-attribution span {
+  color: var(--line-strong);
+}
+@media (max-width: 700px) {
+  .dock-attribution {
+    justify-content: center;
+    margin-top: 3px;
+    font-size: 6.5px;
+  }
+  .location-panel {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+  .completion-toast {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 390px) {
+  .location-panel {
+    bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 620px) and (max-width: 700px) {
+  .location-panel {
+    bottom: calc(122px + env(safe-area-inset-bottom));
+  }
 }
