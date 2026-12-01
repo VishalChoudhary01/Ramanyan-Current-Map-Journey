@@ -188,6 +188,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
     let frameId = 0;
     let fallbackTimer = 0;
     let resizeObserver = null;
+    let resizeHandler = null;
     let renderer = null;
     let scene = null;
     let camera = null;
@@ -207,14 +208,8 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
       window.clearTimeout(fallbackTimer);
       resizeObserver?.disconnect();
       resizeObserver = null;
-
-      if (scene) {
-        scene.traverse((object) => {
-          if (object.geometry && object.geometry !== logoResources?.geometries?.[0]) {
-            object.geometry.dispose?.();
-          }
-        });
-      }
+      if (resizeHandler) window.removeEventListener('resize', resizeHandler);
+      resizeHandler = null;
 
       if (logoResources) {
         logoResources.geometries.forEach((geometry) => geometry.dispose());
@@ -334,6 +329,7 @@ export function IntroLoader({ ready, reducedMotion = false, tagline, subtitle, o
 
       resizeObserver = new ResizeObserver(resize);
       if (mountRef.current) resizeObserver.observe(mountRef.current);
+      resizeHandler = resize;
       window.addEventListener('resize', resize);
 
       const loadEmblem = async () => {
