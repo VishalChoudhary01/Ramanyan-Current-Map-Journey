@@ -327,10 +327,10 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
 
           // Begin near the camera so the symbol feels like it is arriving
           // from the viewer's space, then travel back to its natural size.
-          const approachDepth = Math.min(16, Math.max(12, logoSize * 2.35));
-          animatedOm.scale.setScalar(1.08);
+          const approachDepth = Math.max(12, camera.position.z * 0.42);
+          animatedOm.scale.setScalar(1.12);
           animatedOm.position.set(0, 0, approachDepth);
-          animatedOm.rotation.set(-0.42, 0, 0.075);
+          animatedOm.rotation.set(-0.42, -0.48, 0.075);
 
           resize();
           setFallbackMode(false);
@@ -346,11 +346,11 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
             const ease = 1 - Math.pow(1 - progress, 3);
             const shine = Math.sin(progress * Math.PI);
 
-            animatedOm.rotation.y = TWO_PI * ease - 0.28 * (1 - ease);
-            animatedOm.rotation.x = -0.2 * (1 - ease);
-            animatedOm.rotation.z = 0.06 * (1 - ease);
-            animatedOm.position.z = -2.2 * (1 - ease);
-            animatedOm.scale.setScalar(0.72 + 0.28 * ease);
+            animatedOm.rotation.y = -0.48 + (TWO_PI + 0.48) * ease;
+            animatedOm.rotation.x = -0.42 * (1 - ease);
+            animatedOm.rotation.z = 0.075 * (1 - ease);
+            animatedOm.position.z = approachDepth * (1 - ease);
+            animatedOm.scale.setScalar(1.12 - 0.12 * ease);
 
             if (sweepLight) {
               sweepLight.position.x = -7 + 14 * ease;
