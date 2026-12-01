@@ -79,6 +79,7 @@ export function useNarration({
   const onPlaybackLockRef = useRef(onPlaybackLock);
   const onCompleteRef = useRef(onComplete);
   const onErrorRef = useRef(onError);
+  const fallbackStartedRef = useRef(false);
 
   const script = useMemo(() => buildNarrationScript(location), [location]);
   const generatedAudio = useMemo(
@@ -204,6 +205,7 @@ export function useNarration({
     requestRef.current += 1;
     const requestId = requestRef.current;
     modeRef.current = mode;
+    fallbackStartedRef.current = false;
     setError('');
     setCurrentTime(0);
     setDuration(0);
@@ -212,7 +214,8 @@ export function useNarration({
     const failPlayback = (message) => fail(requestId, message);
 
     const startDeviceSpeech = () => {
-      if (requestRef.current !== requestId) return;
+      if (requestRef.current !== requestId || fallbackStartedRef.current) return;
+      fallbackStartedRef.current = true;
 
       const speech = typeof window !== 'undefined' ? window.speechSynthesis : null;
       if (!speech || typeof window.SpeechSynthesisUtterance !== 'function') {
