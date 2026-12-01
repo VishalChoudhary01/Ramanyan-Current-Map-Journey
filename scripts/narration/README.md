@@ -1,75 +1,72 @@
 # Natural Hindi and Indian-English narration
 
-The application plays one complete story recording for each location. It does not split a place's story into tiny generated clips, and the guided map waits until that recording ends before moving to the next place.
+The app plays a complete pre-generated MP3 for each story location. It never uses the browser's synthetic speech voice. If a natural recording is not available, the page shows that clearly and does not play a computer voice.
 
-## Voice engine
+## Voice generation
 
-Audio is generated in advance with **Indic-Speak by Bodhan AI / AI4Bharat**. The model is designed for Indian languages, code-mixed Indian writing and long-form narration. It has production support for Hindi and English, multiple recorded speakers, and is intended for uses including audiobooks and in-app narration.
+The current generator uses the open-source **edge-tts** Python package to request speech from Microsoft Edge's online neural text-to-speech service. It needs no Edge browser installation, paid API key, or local GPU.
 
-- Model and current instructions: https://huggingface.co/bodhan-ai/indic-speak
-- Model terms: Indic Open Model License v1.0 (read the complete terms before use)
+- Package and usage: https://pypi.org/project/edge-tts/
+- Source and license: https://github.com/rany2/edge-tts
+- Microsoft voice catalogue: https://learn.microsoft.com/azure/ai-services/speech-service/language-support
 
-The project uses the same speaker name, **Amit**, for Hindi and Indian English so the narrator remains consistent across the language switch. A descriptive delivery prompt asks for calm, expressive, clear epic storytelling. Voice quality and pronunciation still need listening review by fluent speakers before publishing.
+Selected voices:
+- Hindi: `hi-IN-SwaraNeural`
+- Indian English: `en-IN-NeerjaNeural`
 
-The model is approximately 3.8 billion parameters and its files are several gigabytes. It is free to use under its own license, but it is not a lightweight browser library. A GPU with sufficient memory is recommended for generation. The first model download is large. The app's visitors do not download the model or need a model runtime; they only download the small finished audio track for the selected story.
+Both are neural Indian voices. They are slowed slightly for story narration. The voice service is an online Microsoft Edge endpoint accessed through a community-maintained client, not a guaranteed Azure Speech API. The provider may change availability or access behavior, so keep the generated MP3s in the repository rather than making visitors depend on a live synthesis request.
 
-## One-time setup
+The two languages use their matching Indian voice families; they are not the same human voice. Listen to sample tracks and review names and pronunciation before merging the completed audio.
 
-1. Create or sign in to a Hugging Face account.
-2. Open the model page and request/accept access to its files. Review the current Indic Open Model License and upstream model conditions.
-3. Use Python 3.10 or newer in a separate environment.
+## Generate the audio
 
-   ```bash
-   python -m venv .venv-tts
-   # Windows PowerShell
-   .venv-tts\\Scripts\\Activate.ps1
-   # macOS / Linux
-   source .venv-tts/bin/activate
+Use Python 3.10 or newer:
 
-   pip install -r scripts/narration/requirements.txt
-   hf auth login
-   ```
+```bash
+python -m venv .venv-tts
+# Windows PowerShell
+.venv-tts\\Scripts\\Activate.ps1
+# macOS / Linux
+source .venv-tts/bin/activate
 
-4. Export all current English and Hindi scripts:
+pip install -r scripts/narration/requirements.txt
+npm run narration:export
+```
 
-   ```bash
-   npm run narration:export
-   ```
+Generate one Hindi and one English sample first:
 
-5. Generate one sample in each language first:
+```bash
+python scripts/narration/generate_narration.py --location 0 --language hi
+python scripts/narration/generate_narration.py --location 0 --language en
+```
 
-   ```bash
-   python scripts/narration/generate_narration.py --location 0 --language hi
-   python scripts/narration/generate_narration.py --location 0 --language en
-   ```
+Listen to both files and check pronunciation, pacing, names and the complete ending. Then generate all places:
 
-6. Listen to both samples and verify names, pauses, pronunciation, and the complete ending. Then generate the full set:
+```bash
+python scripts/narration/generate_narration.py --language all
+```
 
-   ```bash
-   python scripts/narration/generate_narration.py --language all
-   ```
+Options:
+- `--location 12`: one place only
+- `--limit 2`: first two places in the exported script list
+- `--overwrite`: regenerate tracks that already exist
 
-You can also use `--limit 2` to generate the first two places only, or `--overwrite` to regenerate selected tracks.
+Each story must fit within the service's supported text size. The generator fails the track rather than silently truncating long narration. It writes to a temporary file and only updates the manifest after a non-empty MP3 is saved.
 
-## Files and resuming
-
-Tracks are saved to:
+## Audio file locations
 
 ```text
 public/audio/narration/en/{locationId}.mp3
 public/audio/narration/hi/{locationId}.mp3
 ```
 
-If FFmpeg is installed, the generator stores compressed MP3 files at 96 kbps. Otherwise, it keeps WAV files. The manifest `src/data/narrationManifest.json` is updated after every successful track, so a stopped generation can be resumed without redoing completed locations.
+The manifest at `src/data/narrationManifest.json` maps each place and language to its audio path. Commit the manifest and matching MP3s together.
 
 ## Playback behavior
 
-- A generated full-story audio file is preferred when it exists in the manifest.
-- Until the generated file is installed, the app uses the device's speech voice as a fallback. This fallback can sound different from phone to phone and is not the intended final voice quality.
-- Browser fallback speech is split at sentence boundaries and read sequentially to reduce browser clipping.
-- Manual narration holds the map timer while the story is being read.
-- With automatic narration enabled, the next location begins only after the full current story finishes.
-- No audio starts just because a visitor opens the app.
-- The transcript remains available in the location panel.
-
-If you deploy generated tracks, include the manifest update and matching files in the same release. Never publish a manifest entry for an audio file that is missing from the deployed build.
+- The app only plays generated MP3 recordings.
+- The browser's computerized speech fallback is disabled.
+- Manual playback can pause and resume the same recording.
+- Automatic journey narration waits for the complete location recording before moving forward.
+- If an automatic narration file is missing, the guided journey stops and shows a message instead of skipping the location.
+- No narration starts automatically on the first visit.
