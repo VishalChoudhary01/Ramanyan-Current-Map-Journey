@@ -17,7 +17,7 @@ import { AllLocationsDialog } from './components/overlays/AllLocationsDialog.jsx
 import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDialog.jsx';
 import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
-function getInterfaceEntrance(entered, reducedMotion, { x = 0, y = 12, delay = 0 } = {}) {
+function getInterfaceEntrance(entered, reducedMotion, { x = 0, y = 12, delay = 0, pointerEvents = 'auto' } = {}) {
   const hidden = { opacity: 0, x, y, filter: 'blur(7px)' };
   const visible = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)' };
 
@@ -29,7 +29,7 @@ function getInterfaceEntrance(entered, reducedMotion, { x = 0, y = 12, delay = 0
       delay: reducedMotion ? 0 : delay,
       ease: [0.22, 1, 0.36, 1],
     },
-    style: { pointerEvents: entered || reducedMotion ? 'auto' : 'none' },
+    style: { pointerEvents: entered || reducedMotion ? pointerEvents : 'none' },
   };
 }
 
@@ -293,7 +293,7 @@ export function App() {
 
           <motion.div
             className="map-intro-card"
-            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -14, y: 8, delay: 0.04 })}
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -14, y: 8, delay: 0.04, pointerEvents: 'none' })}
           >
             <span className="intro-ornament">✳</span>
             <div>
@@ -331,7 +331,7 @@ export function App() {
 
           <motion.div
             className="map-legend"
-            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -8, y: 8, delay: 0.62 })}
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -8, y: 8, delay: 0.62, pointerEvents: 'none' })}
           >
             <span className="legend-label">{t('journeyPaths')}</span>
             <span><i className="legend-point" /> {t('sacredPlaces')}</span>
@@ -376,7 +376,7 @@ export function App() {
 
           <motion.div
             className="bottom-note"
-            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { y: 7, delay: 0.72 })}
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { y: 7, delay: 0.72, pointerEvents: 'none' })}
           >
             <span>{t('brandTagline')}</span><span>{t('tagline')}</span>
           </motion.div>
