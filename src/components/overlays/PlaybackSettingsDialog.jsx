@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Clock3, Gauge, Languages, Moon, Sun, Volume2, X } from 'lucide-react';
+import { Clock3, Gauge, Languages, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react';
 
 export function PlaybackSettingsDialog({
   open,
@@ -17,6 +17,12 @@ export function PlaybackSettingsDialog({
   onLanguageChange,
   theme = 'dark',
   onToggleTheme,
+  ambientEnabled = true,
+  ambientVolume = 0.1,
+  ambientPlaying = false,
+  ambientStatus = 'loading',
+  onAmbientToggle,
+  onAmbientVolumeChange,
 }) {
   return (
     <AnimatePresence>
@@ -119,6 +125,33 @@ export function PlaybackSettingsDialog({
                 />
                 <span>{autoNarrate ? t('enabled') : t('disabled')}</span>
               </label>
+            </div>
+
+            <div className="setting-row setting-row--ambient">
+              <div className="setting-icon">{ambientEnabled && ambientPlaying ? <Volume2 size={17} /> : <VolumeX size={17} />}</div>
+              <div className="setting-copy">
+                <strong>{t('ambientMusic')}</strong>
+                <small>{ambientEnabled
+                  ? ambientPlaying
+                    ? t('ambientMusicHint')
+                    : ambientStatus === 'unavailable'
+                      ? t('ambientMusicUnavailable')
+                      : t('ambientMusicWaiting')
+                  : t('disabled')}</small>
+              </div>
+              <label className="setting-switch">
+                <input type="checkbox" checked={ambientEnabled} onChange={(event) => onAmbientToggle?.(event.target.checked)} aria-label={t('ambientMusic')} />
+                <span>{ambientEnabled ? t('enabled') : t('disabled')}</span>
+              </label>
+            </div>
+
+            <div className="setting-row setting-row--ambient-volume">
+              <div className="setting-icon"><Volume2 size={17} /></div>
+              <div className="setting-copy">
+                <strong>{t('ambientVolume')}</strong>
+                <small>{Math.round(ambientVolume * 100)}%</small>
+              </div>
+              <input type="range" min="0" max="0.25" step="0.01" value={ambientVolume} onChange={(event) => onAmbientVolumeChange?.(Number(event.target.value))} aria-label={t('ambientVolume')} />
             </div>
 
             <div className="setting-row setting-row--volume">
