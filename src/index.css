@@ -1823,43 +1823,59 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
-/* Mobile header identity and fixed-height active map labels. */
+/* Mobile brand identity and consistently sized, readable map labels. */
 @media (max-width: 700px) {
+  .brand-lockup {
+    min-width: 0;
+    min-height: var(--header-height);
+    align-items: center;
+    gap: 0;
+  }
+  .brand-emblem {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
   .brand-copy {
     display: flex !important;
     min-width: 0;
     margin-left: 10px;
+    gap: 0;
   }
   .brand-copy strong {
     color: #f4efe3;
     font-size: 17px;
-    line-height: 1;
+    line-height: 1.15;
     letter-spacing: .1px;
+    white-space: nowrap;
   }
   .brand-copy small {
     display: none !important;
   }
 
   .atlas-marker__label {
-    width: 154px;
-    min-width: 154px;
-    max-width: 154px;
-    height: 54px;
-    min-height: 54px;
-    max-height: 54px;
     box-sizing: border-box;
-    gap: 2px;
-    padding: 5px 7px;
+    width: min(166px, calc(100vw - 76px));
+    min-width: min(166px, calc(100vw - 76px));
+    max-width: min(166px, calc(100vw - 76px));
+    height: 66px;
+    min-height: 66px;
+    max-height: 66px;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 8px;
     overflow: hidden;
   }
   .atlas-marker__label strong {
     display: -webkit-box;
     max-width: 100%;
-    max-height: 22px;
+    max-height: 25px;
     overflow: hidden;
     font-size: 9px;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+    word-break: normal;
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -1867,57 +1883,63 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .atlas-marker__label small {
     display: -webkit-box;
     max-width: 100%;
-    max-height: 20px;
+    max-height: 22px;
     overflow: hidden;
-    font-size: 7px;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
+    font-size: 7.5px;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+    word-break: normal;
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
   .atlas-marker.is-active .atlas-marker__label {
-    width: 166px;
-    min-width: 166px;
-    max-width: 166px;
-    height: 68px;
-    min-height: 68px;
-    max-height: 68px;
+    width: min(180px, calc(100vw - 68px));
+    min-width: min(180px, calc(100vw - 68px));
+    max-width: min(180px, calc(100vw - 68px));
+    height: 76px;
+    min-height: 76px;
+    max-height: 76px;
+    justify-content: flex-start;
     gap: 3px;
-    padding: 6px 8px;
+    padding: 7px 9px;
   }
   .atlas-marker.is-active .atlas-marker__label strong {
     max-width: 100%;
-    max-height: 23px;
+    max-height: 25px;
     font-size: 9px;
-    line-height: 1.2;
+    line-height: 1.25;
     -webkit-line-clamp: 2;
   }
   .atlas-marker.is-active .atlas-marker__label small {
     max-width: 100%;
-    max-height: 21px;
-    font-size: 7px;
-    line-height: 1.25;
+    max-height: 23px;
+    font-size: 7.5px;
+    line-height: 1.3;
     -webkit-line-clamp: 2;
   }
   .atlas-marker__active-label {
     flex: 0 0 auto;
+    max-width: 100%;
+    overflow: hidden;
     font-size: 6px;
-    line-height: 1.1;
+    line-height: 1.2;
     letter-spacing: .65px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 @media (max-width: 390px) {
   .brand-copy strong { font-size: 16px; }
   .brand-copy { margin-left: 8px; }
   .atlas-marker__label {
-    width: 148px;
-    min-width: 148px;
-    max-width: 148px;
+    width: min(160px, calc(100vw - 76px));
+    min-width: min(160px, calc(100vw - 76px));
+    max-width: min(160px, calc(100vw - 76px));
   }
   .atlas-marker.is-active .atlas-marker__label {
-    width: 158px;
-    min-width: 158px;
-    max-width: 158px;
+    width: min(172px, calc(100vw - 68px));
+    min-width: min(172px, calc(100vw - 68px));
+    max-width: min(172px, calc(100vw - 68px));
   }
 }
