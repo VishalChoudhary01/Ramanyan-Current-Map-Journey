@@ -57,9 +57,10 @@ function getBlockedRectangles(mapHost) {
 }
 
 function getLabelDimensions(label) {
+  const rect = label.getBoundingClientRect();
   return {
-    width: Math.max(126, Math.min(194, label.offsetWidth || 170)),
-    height: Math.max(34, label.offsetHeight || 42),
+    width: Math.max(1, rect.width || label.offsetWidth || 170),
+    height: Math.max(1, rect.height || label.offsetHeight || 42),
   };
 }
 
@@ -142,6 +143,8 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       : labelContent.name + ' (' + labelContent.place + ')');
     group.element.title = labelContent.name + ' (' + labelContent.place + ')';
     group.element.classList.remove('has-label');
+    group.label.style.setProperty('--label-shift-x', '0px');
+    group.label.style.setProperty('--label-shift-y', '0px');
     group.label.dataset.placement = 'right';
 
     return {
@@ -204,8 +207,23 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       : scored.find((candidate) => isInsideViewport(candidate.rect, viewportWidth, viewportHeight)) || best;
     if (!chosen) return;
 
+    // The active marker must stay readable even on narrow screens. When every
+    // side is partially outside the map viewport, shift the fixed-size label
+    // inward instead of allowing the map container to clip its text.
+    const maxLeft = Math.max(6, viewportWidth - chosen.rect.right + chosen.rect.left - 6);
+    const maxTop = Math.max(6, viewportHeight - chosen.rect.bottom + chosen.rect.top - 6);
+    const clampedLeft = Math.min(Math.max(chosen.rect.left, 6), maxLeft);
+    const clampedTop = Math.min(Math.max(chosen.rect.top, 6), maxTop);
+    group.label.style.setProperty('--label-shift-x', (clampedLeft - chosen.rect.left) + 'px');
+    group.label.style.setProperty('--label-shift-y', (clampedTop - chosen.rect.top) + 'px');
     group.label.dataset.placement = chosen.placement;
     group.element.classList.add('has-label');
-    acceptedLabels.push(chosen.rect);
+    acceptedLabels.push({
+      ...chosen.rect,
+      left: clampedLeft,
+      top: clampedTop,
+      right: clampedLeft + (chosen.rect.right - chosen.rect.left),
+      bottom: clampedTop + (chosen.rect.bottom - chosen.rect.top),
+    });
   });
 }
