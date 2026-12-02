@@ -17,6 +17,22 @@ import { AllLocationsDialog } from './components/overlays/AllLocationsDialog.jsx
 import { PlaybackSettingsDialog } from './components/overlays/PlaybackSettingsDialog.jsx';
 import { IntroLoader } from './components/overlays/IntroLoader.jsx';
 
+function getInterfaceEntrance(entered, reducedMotion, { x = 0, y = 12, delay = 0, pointerEvents = 'auto' } = {}) {
+  const hidden = { opacity: 0, x, y, filter: 'blur(7px)' };
+  const visible = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)' };
+
+  return {
+    initial: reducedMotion ? false : hidden,
+    animate: entered || reducedMotion ? visible : hidden,
+    transition: {
+      duration: reducedMotion ? 0 : 0.46,
+      delay: reducedMotion ? 0 : delay,
+      ease: [0.22, 1, 0.36, 1],
+    },
+    style: { pointerEvents: entered || reducedMotion ? pointerEvents : 'none' },
+  };
+}
+
 export function App() {
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
@@ -30,6 +46,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoNarrate, setAutoNarrate] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
+  const [interfaceEntered, setInterfaceEntered] = useState(false);
 
   const playback = useJourneyPlayback({
     initialStopDuration: 3600,
@@ -158,6 +175,14 @@ export function App() {
     setIntroComplete(true);
   }, []);
 
+  // IntroLoader calls this only after its exit transition; start the interface
+  // reveal on the next frame so the navbar can remain visually stable.
+  useEffect(() => {
+    if (!introComplete) return undefined;
+    const frame = window.requestAnimationFrame(() => setInterfaceEntered(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [introComplete]);
+
   const handleFit = useCallback(() => {
     if (!map) return;
     const coordinates = locations
@@ -214,13 +239,10 @@ export function App() {
             onComplete={handleIntroComplete}
           />
         ) : (
-          <motion.div
+          <div
             key="ramayana-app"
             className="atlas-app"
             data-theme={theme}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.56, ease: 'easeOut' }}
           >
         <header className="topbar">
           <a className="brand-lockup" href="#top" aria-label="Ramayana home" onClick={(event) => event.preventDefault()}>
@@ -269,16 +291,23 @@ export function App() {
             t={t}
           />
 
-          <div className="map-intro-card">
+          <motion.div
+            className="map-intro-card"
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -14, y: 8, delay: 0.04, pointerEvents: 'none' })}
+          >
             <span className="intro-ornament">✳</span>
             <div>
               <span className="eyebrow">{t('introEyebrow')}</span>
               <strong>{t('introTitle')}</strong>
               <small>{t('introDescription')}</small>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="map-tools" aria-label={t('mapControls')}>
+          <motion.div
+            className="map-tools"
+            aria-label={t('mapControls')}
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: 14, y: 2, delay: 0.16 })}
+          >
             <button
               type="button"
               className={backgroundMusic.enabled && backgroundMusic.playing ? 'ambient-toggle is-on' : 'ambient-toggle'}
@@ -298,9 +327,12 @@ export function App() {
             <button type="button" onClick={() => rotate(30)} title={t('rotateRight')} aria-label={t('rotateRight')}><RotateCw size={16} /></button>
             <button type="button" onClick={togglePitch} title={t('changeMapTilt')} aria-label={t('changeMapTilt')}><Mountain size={16} /></button>
             <button type="button" onClick={resetView} title={t('resetMap')} aria-label={t('resetMap')}><Compass size={17} /></button>
-          </div>
+          </motion.div>
 
-          <div className="map-legend">
+          <motion.div
+            className="map-legend"
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: -8, y: 8, delay: 0.62, pointerEvents: 'none' })}
+          >
             <span className="legend-label">{t('journeyPaths')}</span>
             <span><i className="legend-point" /> {t('sacredPlaces')}</span>
             <span><i className="legend-solid" /> {t('mainJourney')}</span>
@@ -308,7 +340,7 @@ export function App() {
             <span><i className="legend-return" /> {t('returnJourney')}</span>
             <span><i className="legend-sita" /> {t('sitaJourney')}</span>
             <span><i className="legend-legacy" /> {t('sonsJourney')}</span>
-          </div>
+          </motion.div>
 
           <LocationPanel
             location={activeLocation}
@@ -323,6 +355,7 @@ export function App() {
             t={t}
             narration={narration}
             onNarrationToggle={handleNarrationToggle}
+            entrance={getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { x: 18, y: 7, delay: 0.30 })}
           />
 
           <JourneyTimeline
@@ -338,9 +371,15 @@ export function App() {
             totalLocations={displayLocations.length}
             onOpenLocations={() => setLocationsOpen(true)}
             t={t}
+            entrance={getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { y: 14, delay: 0.44 })}
           />
 
-          <div className="bottom-note"><span>{t('brandTagline')}</span><span>{t('tagline')}</span></div>
+          <motion.div
+            className="bottom-note"
+            {...getInterfaceEntrance(interfaceEntered, Boolean(reducedMotion), { y: 7, delay: 0.72, pointerEvents: 'none' })}
+          >
+            <span>{t('brandTagline')}</span><span>{t('tagline')}</span>
+          </motion.div>
         </main>
 
         <AnimatePresence>
@@ -383,7 +422,7 @@ export function App() {
           ambientStatus={backgroundMusic.status}
           onAmbientVolumeChange={backgroundMusic.setVolume}
         />
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </MotionConfig>

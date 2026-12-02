@@ -14,6 +14,7 @@ export function JourneyTimeline({
   onOpenLocations,
   totalLocations,
   t,
+  entrance,
 }) {
   const activeChapter = chapters.find((chapter) => (
     activeIndex >= chapter.start && activeIndex <= chapter.end
@@ -29,7 +30,7 @@ export function JourneyTimeline({
   }, [activeChapter.id]);
 
   return (
-    <div className="journey-dock" aria-label={t('timelineTitle')}>
+    <motion.div className="journey-dock" aria-label={t('timelineTitle')} {...entrance}>
       <div className="dock-topline">
         <div className="dock-title-wrap">
           <span className="dock-kicker">{t('timelineEyebrow')}</span>
@@ -103,6 +104,6 @@ export function JourneyTimeline({
           © OpenMapTiles
         </a>
       </div>
-    </div>
+    </motion.div>
   );
 }
