@@ -58,19 +58,6 @@ export function App() {
     t,
   });
   const backgroundMusic = useBackgroundMusic({ narrationActive: narration.speaking || narration.loading });
-  const ambientMusicActive = backgroundMusic.enabled && backgroundMusic.playing;
-
-  const handleAmbientMusicToggle = useCallback(() => {
-    if (backgroundMusic.playing) {
-      backgroundMusic.setEnabled(false);
-      return;
-    }
-    if (!backgroundMusic.enabled) {
-      backgroundMusic.setEnabled(true);
-      return;
-    }
-    backgroundMusic.retry();
-  }, [backgroundMusic.enabled, backgroundMusic.playing, backgroundMusic.retry, backgroundMusic.setEnabled]);
 
   // Automatic mode is scene-driven: one recording must finish before the
   // active location changes. No timer can advance a voiced scene.
@@ -256,6 +243,15 @@ export function App() {
               <span>{playback.isPlaying ? t('pauseJourney') : playback.navigationRequest > 0 ? t('resumeJourney') : t('startJourney')}</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="mobile-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? t('switchToDark') : t('switchToLight')}
+            title={theme === 'light' ? t('switchToDark') : t('switchToLight')}
+          >
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
         </header>
 
         <main className="atlas-main">
@@ -283,6 +279,17 @@ export function App() {
           </div>
 
           <div className="map-tools" aria-label={t('mapControls')}>
+            <button
+              type="button"
+              className={backgroundMusic.enabled && backgroundMusic.playing ? 'ambient-toggle is-on' : 'ambient-toggle'}
+              onClick={backgroundMusic.toggle}
+              title={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')}
+              aria-label={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')}
+              aria-pressed={backgroundMusic.enabled}
+            >
+              {backgroundMusic.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+            <span className="tool-separator" />
             <button type="button" onClick={() => zoom(1)} title={t('zoomIn')} aria-label={t('zoomIn')}><ZoomIn size={17} /></button>
             <button type="button" onClick={() => zoom(-1)} title={t('zoomOut')} aria-label={t('zoomOut')}><ZoomOut size={17} /></button>
             <span className="tool-separator" />
@@ -291,10 +298,6 @@ export function App() {
             <button type="button" onClick={() => rotate(30)} title={t('rotateRight')} aria-label={t('rotateRight')}><RotateCw size={16} /></button>
             <button type="button" onClick={togglePitch} title={t('changeMapTilt')} aria-label={t('changeMapTilt')}><Mountain size={16} /></button>
             <button type="button" onClick={resetView} title={t('resetMap')} aria-label={t('resetMap')}><Compass size={17} /></button>
-            <span className="tool-separator" />
-            <button type="button" className={ambientMusicActive ? 'ambient-toggle is-on' : 'ambient-toggle'} onClick={handleAmbientMusicToggle} title={ambientMusicActive ? t('ambientMusicOff') : t('ambientMusicOn')} aria-label={ambientMusicActive ? t('ambientMusicOff') : t('ambientMusicOn')} aria-pressed={ambientMusicActive}>
-              {ambientMusicActive ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            </button>
           </div>
 
           <div className="map-legend">
@@ -375,11 +378,9 @@ export function App() {
           onLanguageChange={handleLanguageChange}
           theme={theme}
           onToggleTheme={toggleTheme}
-          ambientEnabled={backgroundMusic.enabled}
           ambientVolume={backgroundMusic.volume}
           ambientPlaying={backgroundMusic.playing}
           ambientStatus={backgroundMusic.status}
-          onAmbientToggle={backgroundMusic.setEnabled}
           onAmbientVolumeChange={backgroundMusic.setVolume}
         />
           </motion.div>

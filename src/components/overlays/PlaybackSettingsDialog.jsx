@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Clock3, Gauge, Languages, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react';
+import { Clock3, Gauge, Languages, Moon, Sun, Volume2, X } from 'lucide-react';
 
 export function PlaybackSettingsDialog({
   open,
@@ -17,11 +17,9 @@ export function PlaybackSettingsDialog({
   onLanguageChange,
   theme = 'dark',
   onToggleTheme,
-  ambientEnabled = true,
   ambientVolume = 0.1,
   ambientPlaying = false,
   ambientStatus = 'loading',
-  onAmbientToggle,
   onAmbientVolumeChange,
 }) {
   return (
@@ -128,21 +126,15 @@ export function PlaybackSettingsDialog({
             </div>
 
             <div className="setting-row setting-row--ambient">
-              <div className="setting-icon">{ambientEnabled && ambientPlaying ? <Volume2 size={17} /> : <VolumeX size={17} />}</div>
+              <div className="setting-icon"><Volume2 size={17} /></div>
               <div className="setting-copy">
                 <strong>{t('ambientMusic')}</strong>
-                <small>{ambientEnabled
-                  ? ambientPlaying
-                    ? t('ambientMusicHint')
-                    : ambientStatus === 'unavailable'
-                      ? t('ambientMusicUnavailable')
-                      : t('ambientMusicWaiting')
-                  : t('disabled')}</small>
+                <small>{ambientPlaying
+                  ? t('ambientMusicHint')
+                  : ambientStatus === 'unavailable'
+                    ? t('ambientMusicUnavailable')
+                    : t('ambientMusicWaiting')}</small>
               </div>
-              <label className="setting-switch">
-                <input type="checkbox" checked={ambientEnabled} onChange={(event) => onAmbientToggle?.(event.target.checked)} aria-label={t('ambientMusic')} />
-                <span>{ambientEnabled ? t('enabled') : t('disabled')}</span>
-              </label>
             </div>
 
             <div className="setting-row setting-row--ambient-volume">
