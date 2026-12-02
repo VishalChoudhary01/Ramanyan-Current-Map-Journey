@@ -1,3 +1,4 @@
+import { isRenderableMapPoint } from '../../lib/mapLocation.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Map as MapLibreMap } from 'maplibre-gl';
 import { createMapStyle, initialCamera } from '../../lib/mapStyle.js';
@@ -200,7 +201,6 @@ export function InteractiveMap({
 
       const label = document.createElement('span');
       label.className = 'atlas-marker__label';
-      label.dataset.activeLabel = element.dataset.activeLabel;
       label.setAttribute('aria-hidden', 'true');
       const labelName = document.createElement('strong');
       const labelPlace = document.createElement('small');
@@ -262,12 +262,12 @@ export function InteractiveMap({
     if (!map || navigationRequest === 0) return;
 
     const target = locations[activeIndex];
-    if (!target) return;
+    map.stop();
+    if (!isRenderableMapPoint(target)) return;
 
     const previous = locations[previousIndexRef.current];
     previousIndexRef.current = activeIndex;
     const flight = getCameraFlight(map, previous, target, reducedMotion);
-    map.stop();
     if (flight.method === 'easeTo') map.easeTo(flight.options);
     else map.flyTo(flight.options);
   }, [mapInstance, navigationRequest, activeIndex, locations, reducedMotion]);
