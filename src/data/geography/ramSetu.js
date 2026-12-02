@@ -1,33 +1,29 @@
-// Generalized map trace of the present-day Adam's Bridge / Ram Setu shoal corridor.
-// The line follows the broad alignment visible in published Sentinel-2 imagery.
-// It is not a survey-grade hydrographic centerline or a reconstruction of an epic-era structure.
+// Computed connector between the documented present-day termini of Adam's Bridge.
+// It is not a digitized shoal centerline or a survey-grade hydrographic route.
 export const ramSetuGeometry = {
   type: 'LineString',
-  coordinates: [
-    [79.4200, 9.1700],
-    [79.4460, 9.1550],
-    [79.4720, 9.1400],
-    [79.5000, 9.1250],
-    [79.5280, 9.1110],
-    [79.5550, 9.1000],
-    [79.5810, 9.0930],
-    [79.6080, 9.0920],
-    [79.6350, 9.0950],
-    [79.6610, 9.1000],
-    [79.6860, 9.1050],
-    [79.7050, 9.1050],
-    [79.71667, 9.1000],
+  endpoints: [
+    {
+      name: 'Dhanushkodi, India',
+      coordinates: [79.42, 9.17],
+      source: 'https://www.nature.com/articles/s41597-024-03550-3',
+    },
+    {
+      name: 'Talaimannar, Sri Lanka',
+      coordinates: [79.71667, 9.1],
+      source: 'https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub173bk.pdf#page=147',
+    },
   ],
 };
 
 export const ramSetuGeometryMetadata = {
   label: "Adam's Bridge / Ram Setu",
-  precision: 'generalized-satellite-trace',
-  method: 'Generalized alignment traced from published Sentinel-2 imagery and cross-checked against the published Dhanushkodi–Talaimannar extent.',
-  note: 'This is a geographic feature overlay, not a navigational route, hydrographic chart, or claim that the entire shoal chain is above sea level.',
+  precision: 'computed-endpoint-connector',
+  method: 'A great-circle connection computed from the documented Dhanushkodi–Talaimannar extent. The intermediate line is algorithmic, not manually digitized from the shoals.',
+  note: 'The published 10 m bathymetric elevation model is available from its corresponding author upon reasonable request. This overlay is an approximate journey connector, not the actual shoal crest or a navigation route.',
   sources: [
     'https://www.esa.int/media/earth-from-space-adam-s-bridge-en-378203',
-    'https://www.nature.com/articles/s41598-024-65908-2',
-    'https://lpr.adb.org/sites/default/files/resource/429/sri-lanka-national-physical-planning-policy-and-plan.pdf.pdf#page=94',
+    'https://www.nature.com/articles/s41597-024-03550-3',
+    'https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub173bk.pdf#page=147',
   ],
 };
