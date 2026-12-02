@@ -314,6 +314,7 @@ export function App() {
             onSpeedChange={playback.setSpeed}
             onOpenSettings={() => setSettingsOpen(true)}
             totalLocations={displayLocations.length}
+            onOpenLocations={() => setLocationsOpen(true)}
             t={t}
           />
 
@@ -351,6 +352,10 @@ export function App() {
           onVolumeChange={narration.setVolume}
           autoNarrate={autoNarrate}
           onAutoNarrateChange={setAutomaticNarration}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
           </motion.div>
         )}
