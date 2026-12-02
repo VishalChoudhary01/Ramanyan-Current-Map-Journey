@@ -246,7 +246,13 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
 
       const amount = state.reducedMotion ? (liveProgress >= 1 ? 1 : 0) : liveProgress;
       const coordinates = sampleJourneyPath(locations, leg.waypointIds, amount, 40);
-      if (!coordinates.length) return;
+      if (!coordinates.length) {
+        particle.visible = false;
+        glow.visible = false;
+        trailGlow.line.visible = false;
+        trailCore.line.visible = false;
+        return;
+      }
 
       const head = map.project(coordinates[coordinates.length - 1]);
       particle.position.set(head.x, head.y, 7);
