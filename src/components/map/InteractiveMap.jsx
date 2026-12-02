@@ -202,12 +202,15 @@ export function InteractiveMap({
       const label = document.createElement('span');
       label.className = 'atlas-marker__label';
       label.setAttribute('aria-hidden', 'true');
+      const activeLabel = document.createElement('span');
+      activeLabel.className = 'atlas-marker__active-label';
+      activeLabel.hidden = true;
       const labelName = document.createElement('strong');
       const labelPlace = document.createElement('small');
-      label.append(labelName, labelPlace);
+      label.append(activeLabel, labelName, labelPlace);
       element.appendChild(label);
 
-      const markerGroup = { ...group, element, label, labelName, labelPlace };
+      const markerGroup = { ...group, element, label, activeLabel, labelName, labelPlace };
 
       element.addEventListener('pointerdown', (event) => {
         event.stopPropagation();
