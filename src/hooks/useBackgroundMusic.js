@@ -104,6 +104,7 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
       return;
     }
     const nextEnabled = !currentEnabled;
+    preferenceRef.current = { ...preferenceRef.current, enabled: nextEnabled };
     setPreference((current) => ({ ...current, enabled: nextEnabled }));
     if (!nextEnabled) {
       pause();
@@ -114,6 +115,7 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
 
   const setVolume = useCallback((volume) => {
     const safeVolume = Math.min(0.25, Math.max(0, Number(volume) || 0));
+    preferenceRef.current = { ...preferenceRef.current, volume: safeVolume };
     setPreference((current) => ({ ...current, volume: safeVolume }));
   }, []);
 
