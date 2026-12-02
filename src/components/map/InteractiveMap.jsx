@@ -4,6 +4,7 @@ import { Map as MapLibreMap } from 'maplibre-gl';
 import { createMapStyle, initialCamera } from '../../lib/mapStyle.js';
 import { haversineDistanceKm } from '../../lib/routeGeometry.js';
 import { createLocationMarkerGroups, updateLocationMarkerLabels } from '../../lib/locationLabelLayout.js';
+import { MapRouteLayer } from './MapRouteLayer.jsx';
 import { ThreeRouteLayer } from './ThreeRouteLayer.jsx';
 
 function getMapFocusOffset(map) {
@@ -169,9 +170,8 @@ export function InteractiveMap({
     const map = mapRef.current;
     if (!map || appliedThemeRef.current === theme) return;
 
-    // setStyle is safe while the initial style is loading. MapLibre keeps the
-    // camera, while route ribbons and direct-child location markers remain
-    // in the same map-container pixel plane driven by map.project().
+    // Route GeoJSON layers are restored by MapRouteLayer after style.load.
+    // The Three.js canvas is reserved for the animated journey particle/trail.
     appliedThemeRef.current = theme;
     setMapError('');
     map.setStyle(createMapStyle(theme), { diff: false });
@@ -283,6 +283,7 @@ export function InteractiveMap({
   return (
     <div className="map-frame">
       <div ref={containerRef} className="map-canvas" aria-label="Interactive map of the Ramayana journey" />
+      {mapInstance && showRoutes && <MapRouteLayer map={mapInstance} locations={locations} activeIndex={activeIndex} />}
       {mapInstance && showRoutes && <ThreeRouteLayer
         map={mapInstance}
         locations={locations}
