@@ -2,13 +2,14 @@ import { isRenderableMapPoint } from './lib/mapLocation.js';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { LngLatBounds } from 'maplibre-gl';
-import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain } from 'lucide-react';
+import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain, Volume2, VolumeX } from 'lucide-react';
 import { locations } from './data/locations.js';
 import { chapters } from './data/stages.js';
 import { useJourneyPlayback } from './hooks/useJourneyPlayback.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useLanguage, useLocalizedContent } from './i18n/index.js';
 import { useNarration } from './hooks/useNarration.js';
+import { useBackgroundMusic } from './hooks/useBackgroundMusic.js';
 import { InteractiveMap } from './components/map/InteractiveMap.jsx';
 import { LocationPanel } from './components/journey/LocationPanel.jsx';
 import { JourneyTimeline } from './components/journey/JourneyTimeline.jsx';
@@ -56,6 +57,7 @@ export function App() {
     onError: handleNarrationError,
     t,
   });
+  const backgroundMusic = useBackgroundMusic({ narrationActive: narration.speaking || narration.loading });
 
   // Automatic mode is scene-driven: one recording must finish before the
   // active location changes. No timer can advance a voiced scene.
@@ -276,6 +278,10 @@ export function App() {
             <button type="button" onClick={() => rotate(30)} title={t('rotateRight')} aria-label={t('rotateRight')}><RotateCw size={16} /></button>
             <button type="button" onClick={togglePitch} title={t('changeMapTilt')} aria-label={t('changeMapTilt')}><Mountain size={16} /></button>
             <button type="button" onClick={resetView} title={t('resetMap')} aria-label={t('resetMap')}><Compass size={17} /></button>
+            <span className="tool-separator" />
+            <button type="button" className={backgroundMusic.enabled && backgroundMusic.playing ? 'ambient-toggle is-on' : 'ambient-toggle'} onClick={backgroundMusic.toggle} title={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')} aria-label={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')} aria-pressed={backgroundMusic.enabled}>
+              {backgroundMusic.enabled && backgroundMusic.playing ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
           </div>
 
           <div className="map-legend">
@@ -356,6 +362,11 @@ export function App() {
           onLanguageChange={handleLanguageChange}
           theme={theme}
           onToggleTheme={toggleTheme}
+          ambientEnabled={backgroundMusic.enabled}
+          ambientVolume={backgroundMusic.volume}
+          ambientPlaying={backgroundMusic.playing}
+          onAmbientToggle={backgroundMusic.toggle}
+          onAmbientVolumeChange={backgroundMusic.setVolume}
         />
           </motion.div>
         )}
