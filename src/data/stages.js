@@ -26,7 +26,7 @@ export const routeGroups = [
   { id: 'beginning', label: 'The beginning', color: '#c58a4d', dashed: false, locationIds: [0, 1, 2] },
   { id: 'forest', label: 'The forest journey', color: '#c58a4d', dashed: false, locationIds: Array.from({ length: 15 }, (_, index) => index + 2) },
   { id: 'hanuman', label: "Hanuman's journey to Lanka", color: '#5c9891', dashed: true, locationIds: [16, 17, 18, 19] },
-  { id: 'army', label: 'The journey to Lanka', color: '#c58a4d', dashed: false, locationIds: [16, 20, 21, 22, 23, 24, 25] },
+  { id: 'army', label: 'The southern coast', color: '#c58a4d', dashed: false, locationIds: [20, 21] },
   { id: 'return', label: 'The return home', color: '#78a39a', dashed: true, locationIds: [25, 26, 27, 28, 29] },
   { id: 'sita-exile', label: "Sita's exile", color: '#bd8a7e', dashed: false, locationIds: [30, 31, 32, 33] },
   { id: 'twins-to-ayodhya', label: 'Lava and Kusha to Ayodhya', color: '#8f9e79', dashed: true, locationIds: [35, 36] },
