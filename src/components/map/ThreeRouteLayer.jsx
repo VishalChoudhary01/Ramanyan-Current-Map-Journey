@@ -192,7 +192,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
     map.on('move', onMapMove);
     document.addEventListener('visibilitychange', onVisibilityChange);
     requestRenderRef.current = requestRender;
-    updateRouteAppearance();
     requestRender();
 
     return () => {
