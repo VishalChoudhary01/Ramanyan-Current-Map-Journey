@@ -410,6 +410,23 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
     }
   }, [reducedMotion]);
 
+  // The static HTML boot screen covers the empty React root during first paint.
+  // Remove it only after this component has a visible replacement: the rendered
+  // Three.js mesh, or the SVG fallback when WebGL is unavailable/reduced.
+  useEffect(() => {
+    if (!modelReady && !fallbackMode) return undefined;
+
+    const bootLoader = document.getElementById('boot-loader');
+    if (!bootLoader) return undefined;
+
+    bootLoader.classList.add('boot-loader--leaving');
+    const removalTimer = window.setTimeout(() => {
+      bootLoader.remove();
+    }, 240);
+
+    return () => window.clearTimeout(removalTimer);
+  }, [fallbackMode, modelReady]);
+
   return (
     <AnimatePresence>
       {visible && (
@@ -418,7 +435,7 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
           role="status"
           aria-live="polite"
           aria-label={tagline || 'Preparing the Ramayana journey'}
-          initial={{ opacity: 0 }}
+          initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.46, ease: 'easeOut' }}

@@ -1,3 +1,4 @@
+import { isRenderableMapPoint } from './lib/mapLocation.js';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { LngLatBounds } from 'maplibre-gl';
@@ -157,7 +158,10 @@ export function App() {
 
   const handleFit = useCallback(() => {
     if (!map) return;
-    const coordinates = locations.map((location) => [location.lon, location.lat]);
+    const coordinates = locations
+      .filter(isRenderableMapPoint)
+      .map((location) => [location.lon, location.lat]);
+    if (!coordinates.length) return;
     const bounds = coordinates.reduce((current, point) => current.extend(point), new LngLatBounds(coordinates[0], coordinates[0]));
     map.fitBounds(bounds, {
       padding: { top: 96, right: window.innerWidth > 1180 ? 430 : 70, bottom: 190, left: 64 },
@@ -310,6 +314,7 @@ export function App() {
             onSpeedChange={playback.setSpeed}
             onOpenSettings={() => setSettingsOpen(true)}
             totalLocations={displayLocations.length}
+            onOpenLocations={() => setLocationsOpen(true)}
             t={t}
           />
 
@@ -347,6 +352,10 @@ export function App() {
           onVolumeChange={narration.setVolume}
           autoNarrate={autoNarrate}
           onAutoNarrateChange={setAutomaticNarration}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
           </motion.div>
         )}

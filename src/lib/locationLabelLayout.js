@@ -1,3 +1,5 @@
+import { getMapLabel, isRenderableMapPoint } from './mapLocation.js';
+
 const COLLISION_GAP = 9;
 const MARKER_CLEARANCE = 12;
 const LABEL_ZOOM_THRESHOLD = 6.25;
@@ -55,9 +57,10 @@ function getBlockedRectangles(mapHost) {
 }
 
 function getLabelDimensions(label) {
+  const rect = label.getBoundingClientRect();
   return {
-    width: Math.max(126, Math.min(194, label.offsetWidth || 170)),
-    height: Math.max(34, label.offsetHeight || 42),
+    width: Math.max(1, rect.width || label.offsetWidth || 170),
+    height: Math.max(1, rect.height || label.offsetHeight || 42),
   };
 }
 
@@ -65,6 +68,7 @@ export function createLocationMarkerGroups(locations) {
   const groupsByCoordinate = new Map();
 
   locations.forEach((location, index) => {
+    if (!isRenderableMapPoint(location)) return;
     const key = String(location.lon) + ',' + String(location.lat);
     const existing = groupsByCoordinate.get(key);
     if (existing) {
@@ -103,6 +107,11 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
         ? previousIndices[previousIndices.length - 1]
         : group.indices[0];
     const location = locations[displayIndex];
+    const labelContent = getMapLabel(location);
+    if (!labelContent) {
+      group.element.classList.remove('has-label');
+      return null;
+    }
     const point = map.project([group.location.lon, group.location.lat]);
     const pointVisible = point.x >= -24 && point.y >= -24
       && point.x <= viewportWidth + 24 && point.y <= viewportHeight + 24;
@@ -122,15 +131,20 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
     group.element.classList.toggle('is-upcoming', isUpcoming);
     group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
     group.element.toggleAttribute('aria-current', active);
-    group.labelName.textContent = group.indices.length > 1 && !active
+    const displayName = group.indices.length > 1 && !active
       ? group.indices.length + ' story moments'
-      : location.name;
-    group.labelPlace.textContent = '(' + (location.presentDayName || location.region) + ')';
+      : labelContent.name;
+    group.activeLabel.textContent = active ? (location.markerActiveLabel || 'CURRENT LOCATION') : '';
+    group.activeLabel.hidden = !active;
+    group.labelName.textContent = displayName;
+    group.labelPlace.textContent = labelContent.place;
     group.element.setAttribute('aria-label', group.indices.length > 1
-      ? group.indices.length + ' story moments at ' + location.name + ' (' + (location.presentDayName || location.region) + '). Select to explore.'
-      : location.name + ' (' + (location.presentDayName || location.region) + ')');
-    group.element.title = location.name + ' (' + (location.presentDayName || location.region) + ')';
+      ? group.indices.length + ' story moments at ' + labelContent.name + ' (' + labelContent.place + '). Select to explore.'
+      : labelContent.name + ' (' + labelContent.place + ')');
+    group.element.title = labelContent.name + ' (' + labelContent.place + ')';
     group.element.classList.remove('has-label');
+    group.label.style.setProperty('--label-shift-x', '0px');
+    group.label.style.setProperty('--label-shift-y', '0px');
     group.label.dataset.placement = 'right';
 
     return {
@@ -141,9 +155,9 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       isUpcoming,
       shouldConsider,
       priority: active ? 10000 : (isPrevious ? 100 : (location.labelPriority === 'high' ? 50 : 0)),
-      sortLength: location.name.length + String(location.presentDayName || location.region).length,
+      sortLength: labelContent.name.length + labelContent.place.length,
     };
-  });
+  }).filter(Boolean);
 
   candidates.sort((a, b) => (
     b.priority - a.priority
@@ -193,8 +207,23 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       : scored.find((candidate) => isInsideViewport(candidate.rect, viewportWidth, viewportHeight)) || best;
     if (!chosen) return;
 
+    // The active marker must stay readable even on narrow screens. When every
+    // side is partially outside the map viewport, shift the fixed-size label
+    // inward instead of allowing the map container to clip its text.
+    const maxLeft = Math.max(6, viewportWidth - chosen.rect.right + chosen.rect.left - 6);
+    const maxTop = Math.max(6, viewportHeight - chosen.rect.bottom + chosen.rect.top - 6);
+    const clampedLeft = Math.min(Math.max(chosen.rect.left, 6), maxLeft);
+    const clampedTop = Math.min(Math.max(chosen.rect.top, 6), maxTop);
+    group.label.style.setProperty('--label-shift-x', (clampedLeft - chosen.rect.left) + 'px');
+    group.label.style.setProperty('--label-shift-y', (clampedTop - chosen.rect.top) + 'px');
     group.label.dataset.placement = chosen.placement;
     group.element.classList.add('has-label');
-    acceptedLabels.push(chosen.rect);
+    acceptedLabels.push({
+      ...chosen.rect,
+      left: clampedLeft,
+      top: clampedTop,
+      right: clampedLeft + (chosen.rect.right - chosen.rect.left),
+      bottom: clampedTop + (chosen.rect.bottom - chosen.rect.top),
+    });
   });
 }

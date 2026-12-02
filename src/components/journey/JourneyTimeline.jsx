@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { List } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export function JourneyTimeline({
@@ -10,6 +11,7 @@ export function JourneyTimeline({
   onTogglePlayback,
   speed,
   onOpenSettings,
+  onOpenLocations,
   totalLocations,
   t,
 }) {
@@ -80,6 +82,10 @@ export function JourneyTimeline({
         >
           <span className="play-symbol">{isPlaying ? 'Ⅱ' : '▶'}</span>
           {isPlaying ? t('pauseJourneyShort') : t('playJourney')}
+        </button>
+        <button className="dock-places" type="button" onClick={onOpenLocations}>
+          <List size={13} />
+          <span>{t('allPlaces')}</span>
         </button>
         <div className="playback-track" aria-label={t('journeyProgress')}>
           <span style={{ transform: 'scaleX(' + (isPlaying || progress > 0 ? progress : 0) + ')' }} />

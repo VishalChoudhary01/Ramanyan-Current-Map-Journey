@@ -1,3 +1,5 @@
+import { isRenderableMapPoint } from './mapLocation.js';
+
 const EARTH_RADIUS_KM = 6371;
 const toRadians = (value) => (value * Math.PI) / 180;
 const toDegrees = (value) => (value * 180) / Math.PI;
@@ -36,22 +38,30 @@ export function interpolateGreatCircle(from, to, progress) {
   return [toDegrees(Math.atan2(y, x)), toDegrees(Math.atan2(z, Math.hypot(x, y)))];
 }
 
-export function sampleGreatCircle(from, to, steps = 48, progress = 1) {
+export function sampleGreatCircle(from, to, steps = 64, progress = 1) {
   const t = clamp01(progress);
   const count = Math.max(1, Math.ceil(steps * t));
   return Array.from({ length: count + 1 }, (_, index) => interpolateGreatCircle(from, to, (index / count) * t));
 }
 
-export function createEdgeKey(fromId, toId) {
-  return fromId < toId ? fromId + ':' + toId : toId + ':' + fromId;
-}
-
-// Deduplicate by physical coordinates, not story-point IDs. Repeated moments
-// at the same real-world point must not draw the same geographical line twice.
 export function createCoordinateEdgeKey(from, to, precision = 5) {
   const fromKey = Number(from.lon).toFixed(precision) + ',' + Number(from.lat).toFixed(precision);
   const toKey = Number(to.lon).toFixed(precision) + ',' + Number(to.lat).toFixed(precision);
   return fromKey < toKey ? fromKey + '|' + toKey : toKey + '|' + fromKey;
+}
+
+function isValidLineString(geometry) {
+  return geometry?.type === 'LineString'
+    && Array.isArray(geometry.coordinates)
+    && geometry.coordinates.length >= 2
+    && geometry.coordinates.every((coordinate) => (
+      Array.isArray(coordinate)
+      && coordinate.length >= 2
+      && Number.isFinite(coordinate[0])
+      && Number.isFinite(coordinate[1])
+      && Math.abs(coordinate[0]) <= 180
+      && Math.abs(coordinate[1]) <= 90
+    ));
 }
 
 export function createRouteSegments(locations, routeGroups) {
@@ -59,11 +69,26 @@ export function createRouteSegments(locations, routeGroups) {
   const segments = [];
 
   routeGroups.forEach((route) => {
-    route.locationIds.slice(0, -1).forEach((fromId, index) => {
-      const toId = route.locationIds[index + 1];
+    if (route.type === 'geographic-feature' && isValidLineString(route.geometry)) {
+      segments.push({
+        id: route.id,
+        routeId: route.id,
+        route,
+        type: 'geographic-feature',
+        fromId: null,
+        toId: null,
+        from: null,
+        to: null,
+        coordinateEdgeKey: 'feature:' + route.id,
+        coordinates: route.geometry.coordinates,
+      });
+      return;
+    }
+
+    (route.connections || []).forEach(([fromId, toId]) => {
       const from = locations[fromId];
       const to = locations[toId];
-      if (!from || !to) return;
+      if (!isRenderableMapPoint(from) || !isRenderableMapPoint(to)) return;
 
       const coordinateEdgeKey = createCoordinateEdgeKey(from, to);
       if (seenEdges.has(coordinateEdgeKey)) return;
@@ -73,12 +98,13 @@ export function createRouteSegments(locations, routeGroups) {
         id: route.id + '-' + fromId + '-' + toId,
         routeId: route.id,
         route,
+        type: 'narrative',
         fromId,
         toId,
         from,
         to,
         coordinateEdgeKey,
-        coordinates: sampleGreatCircle(from, to, 48),
+        coordinates: sampleGreatCircle(from, to, 64),
       });
     });
   });
@@ -86,39 +112,20 @@ export function createRouteSegments(locations, routeGroups) {
   return segments;
 }
 
-export function createRouteFeatureCollection(segments) {
-  return {
-    type: 'FeatureCollection',
-    features: segments.map((segment) => ({
-      type: 'Feature',
-      id: segment.id,
-      properties: { routeId: segment.routeId, color: segment.route.color, dashed: Boolean(segment.route.dashed) },
-      geometry: { type: 'LineString', coordinates: segment.coordinates },
-    })),
-  };
-}
-
-export function getCompletedEdgeKeys(journeyLegs, activeIndex, locations = null) {
+export function getCompletedEdgeKeys(journeyLegs, activeIndex, locations = []) {
   const completed = new Set();
   journeyLegs.forEach((leg) => {
     if (leg.fromIndex >= activeIndex) return;
     leg.waypointIds.slice(0, -1).forEach((fromId, index) => {
       const toId = leg.waypointIds[index + 1];
-      if (locations?.[fromId] && locations?.[toId]) {
-        completed.add(createCoordinateEdgeKey(locations[fromId], locations[toId]));
-      } else {
-        completed.add(createEdgeKey(fromId, toId));
+      const from = locations[fromId];
+      const to = locations[toId];
+      if (isRenderableMapPoint(from) && isRenderableMapPoint(to)) {
+        completed.add(createCoordinateEdgeKey(from, to));
       }
     });
   });
   return completed;
-}
-
-export function createCompletedRouteFeatureCollection(segments, journeyLegs, activeIndex, locations = null) {
-  const completedEdges = getCompletedEdgeKeys(journeyLegs, activeIndex, locations);
-  return createRouteFeatureCollection(segments.filter((segment) => completedEdges.has(
-    segment.coordinateEdgeKey || createEdgeKey(segment.fromId, segment.toId),
-  )));
 }
 
 export function findJourneyLeg(journeyLegs, activeIndex) {
@@ -129,28 +136,86 @@ export function getLegEdgeKeys(leg, locations) {
   const edges = new Set();
   if (!leg) return edges;
   leg.waypointIds.slice(0, -1).forEach((fromId, index) => {
-    const toId = leg.waypointIds[index + 1];
     const from = locations[fromId];
-    const to = locations[toId];
-    if (from && to) edges.add(createCoordinateEdgeKey(from, to));
+    const to = locations[leg.waypointIds[index + 1]];
+    if (isRenderableMapPoint(from) && isRenderableMapPoint(to)) {
+      edges.add(createCoordinateEdgeKey(from, to));
+    }
   });
   return edges;
 }
 
-// Sample by travelled geographical distance so multi-waypoint legs retain
-// consistent particle speed and the trail never jumps across unrelated points.
+export function createRouteFeatureCollection(segments, journeyLegs, activeIndex, locations) {
+  const completed = getCompletedEdgeKeys(journeyLegs, activeIndex, locations);
+  const active = getLegEdgeKeys(findJourneyLeg(journeyLegs, activeIndex), locations);
+
+  return {
+    type: 'FeatureCollection',
+    features: segments.map((segment) => {
+      const isFeature = segment.type === 'geographic-feature';
+      const status = isFeature
+        ? 'feature'
+        : active.has(segment.coordinateEdgeKey)
+          ? 'active'
+          : completed.has(segment.coordinateEdgeKey)
+            ? 'completed'
+            : 'upcoming';
+
+      return {
+        type: 'Feature',
+        id: segment.id,
+        properties: {
+          routeId: segment.routeId,
+          label: segment.route.label,
+          color: segment.route.color,
+          lineKind: segment.type,
+          status,
+          dashed: segment.type === 'narrative',
+          source: segment.route.geometryMetadata?.sources?.[0] || '',
+          precision: segment.route.geometryMetadata?.precision || 'computed-geodesic',
+        },
+        geometry: { type: 'LineString', coordinates: segment.coordinates },
+      };
+    }),
+  };
+}
+
+// Compatibility helper retained for any existing consumer of completed paths.
+export function createCompletedRouteFeatureCollection(segments, journeyLegs, activeIndex, locations) {
+  const completed = getCompletedEdgeKeys(journeyLegs, activeIndex, locations);
+  return {
+    type: 'FeatureCollection',
+    features: segments
+      .filter((segment) => segment.type === 'narrative' && completed.has(segment.coordinateEdgeKey))
+      .map((segment) => ({
+        type: 'Feature',
+        id: segment.id,
+        properties: {
+          routeId: segment.routeId,
+          label: segment.route.label,
+          color: segment.route.color,
+          lineKind: segment.type,
+          status: 'completed',
+          dashed: true,
+        },
+        geometry: { type: 'LineString', coordinates: segment.coordinates },
+      })),
+  };
+}
+
 export function sampleJourneyPath(locations, waypointIds, progress, stepsPerLeg = 34) {
   const ids = Array.isArray(waypointIds) ? waypointIds : [];
+  if (!ids.length || ids.some((id) => !isRenderableMapPoint(locations[id]))) return [];
   if (ids.length < 2) {
     const location = locations[ids[0]];
-    return location ? [[location.lon, location.lat]] : [];
+    return [[location.lon, location.lat]];
   }
 
   const legs = ids.slice(0, -1).map((fromId, index) => {
     const from = locations[fromId];
     const to = locations[ids[index + 1]];
-    return { from, to, distance: from && to ? haversineDistanceKm(from, to) : 0 };
-  }).filter((leg) => leg.from && leg.to);
+    return { from, to, distance: haversineDistanceKm(from, to) };
+  });
 
   const totalDistance = legs.reduce((sum, leg) => sum + leg.distance, 0);
   if (!totalDistance) {
