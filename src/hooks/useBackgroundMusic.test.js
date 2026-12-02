@@ -42,12 +42,34 @@ test('mobile audio context setup is deferred to a real user gesture', () => {
   assert.match(hookSource, /play\(\{ userGesture: true \}\)/);
 });
 
-test('the app exposes a responsive mobile theme control and floating music control', () => {
+
+test('automatic playback is attempted immediately and ambience is not user-toggleable', () => {
+  const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+  const settingsSource = readFileSync(new URL('../components/overlays/PlaybackSettingsDialog.jsx', import.meta.url), 'utf8');
+  const hookSource = readFileSync(new URL('./useBackgroundMusic.js', import.meta.url), 'utf8');
+
+  assert.match(hookSource, /void play\(\);/);
+  assert.match(hookSource, /volume: preference\.volume/);
+  assert.doesNotMatch(hookSource, /setEnabled|toggle:/);
+  assert.doesNotMatch(appSource, /ambient-toggle|ambientMusicOn/);
+  assert.doesNotMatch(settingsSource, /ambientEnabled|onAmbientToggle|type="checkbox".*ambientMusic/);
+  assert.match(settingsSource, /setting-row--ambient-volume/);
+});
+
+test('the loader forwards touch and pointer gestures to unlock mobile audio', () => {
+  const loaderSource = readFileSync(new URL('../components/overlays/IntroLoader.jsx', import.meta.url), 'utf8');
+  const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+
+  assert.match(loaderSource, /onPointerDownCapture=\{onUnlockAudio\}/);
+  assert.match(loaderSource, /onTouchStartCapture=\{onUnlockAudio\}/);
+  assert.match(appSource, /onUnlockAudio=\{backgroundMusic\.unlockFromIntro\}/);
+  assert.match(hookSource, /play\(\{ userGesture: true \}\)/);
+});
+
+test('mobile theme control remains circular and right aligned', () => {
   const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
   const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
   assert.match(appSource, /className="mobile-theme-toggle"/);
-  assert.match(appSource, /ambient-toggle--mobile/);
   assert.match(cssSource, /\.mobile-theme-toggle[\s\S]*border-radius: 50%/);
-  assert.match(cssSource, /\.ambient-toggle--mobile[\s\S]*border-radius: 999px/);
 });
