@@ -1,3 +1,5 @@
+import { getMapLabel, isRenderableMapPoint } from './mapLocation.js';
+
 const COLLISION_GAP = 9;
 const MARKER_CLEARANCE = 12;
 const LABEL_ZOOM_THRESHOLD = 6.25;
@@ -65,6 +67,7 @@ export function createLocationMarkerGroups(locations) {
   const groupsByCoordinate = new Map();
 
   locations.forEach((location, index) => {
+    if (!isRenderableMapPoint(location)) return;
     const key = String(location.lon) + ',' + String(location.lat);
     const existing = groupsByCoordinate.get(key);
     if (existing) {
@@ -103,6 +106,11 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
         ? previousIndices[previousIndices.length - 1]
         : group.indices[0];
     const location = locations[displayIndex];
+    const labelContent = getMapLabel(location);
+    if (!labelContent) {
+      group.element.classList.remove('has-label');
+      return null;
+    }
     const point = map.project([group.location.lon, group.location.lat]);
     const pointVisible = point.x >= -24 && point.y >= -24
       && point.x <= viewportWidth + 24 && point.y <= viewportHeight + 24;
@@ -122,14 +130,15 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
     group.element.classList.toggle('is-upcoming', isUpcoming);
     group.element.classList.toggle('has-multiple-moments', group.indices.length > 1);
     group.element.toggleAttribute('aria-current', active);
-    group.labelName.textContent = group.indices.length > 1 && !active
+    const displayName = group.indices.length > 1 && !active
       ? group.indices.length + ' story moments'
-      : location.name;
-    group.labelPlace.textContent = '(' + (location.presentDayName || location.region) + ')';
+      : labelContent.name;
+    group.labelName.textContent = displayName;
+    group.labelPlace.textContent = labelContent.place;
     group.element.setAttribute('aria-label', group.indices.length > 1
-      ? group.indices.length + ' story moments at ' + location.name + ' (' + (location.presentDayName || location.region) + '). Select to explore.'
-      : location.name + ' (' + (location.presentDayName || location.region) + ')');
-    group.element.title = location.name + ' (' + (location.presentDayName || location.region) + ')';
+      ? group.indices.length + ' story moments at ' + labelContent.name + ' (' + labelContent.place + '). Select to explore.'
+      : labelContent.name + ' (' + labelContent.place + ')');
+    group.element.title = labelContent.name + ' (' + labelContent.place + ')';
     group.element.classList.remove('has-label');
     group.label.dataset.placement = 'right';
 
@@ -141,9 +150,9 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
       isUpcoming,
       shouldConsider,
       priority: active ? 10000 : (isPrevious ? 100 : (location.labelPriority === 'high' ? 50 : 0)),
-      sortLength: location.name.length + String(location.presentDayName || location.region).length,
+      sortLength: labelContent.name.length + labelContent.place.length,
     };
-  });
+  }).filter(Boolean);
 
   candidates.sort((a, b) => (
     b.priority - a.priority
