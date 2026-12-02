@@ -7,7 +7,7 @@ import { createRouteSegments, sampleJourneyPath } from './routeGeometry.js';
 import { routeGroups } from '../data/stages.js';
 
 const expectedIds = Array.from({length: 41}, (_, index) => index);
-const intentionallyUnmapped = [3,7,9,11,12,13,17,18,22,23,24,25,26,31,32,33,34,35,39];
+const intentionallyUnmapped = [3,7,9,11,12,13,17,18,22,23,24,25,26,31,32,39];
 
 test('all 41 story stops keep stable, unique ids', () => {
   assert.equal(locations.length, 41);
@@ -51,6 +51,9 @@ test('important modern anchors use corrected named-place coordinates', () => {
     19:[6.932,80.812],
     20:[9.28807,79.31737],
     28:[26.651,82.1362],
+    33:[26.605735,80.269765],
+    34:[26.605735,80.269765],
+    35:[26.605735,80.269765],
     40:[27.5019833,82.0510389],
   };
   for (const [rawId, coordinates] of Object.entries(expected)) {
@@ -80,4 +83,20 @@ test('route geometry only uses verified map points', () => {
 test('a narrative leg with an unmapped stop does not create a fabricated particle path', () => {
   assert.deepEqual(sampleJourneyPath(locations, [3, 4], 0.5), []);
   assert.deepEqual(sampleJourneyPath(locations, [31, 32], 0.5), []);
+});
+
+test('Valmiki hermitage story scenes share the current Bithoor Ashram marker', () => {
+  const hermitageStops = locations.filter((location) => [33,34,35].includes(location.id));
+  assert.equal(hermitageStops.length, 3);
+  assert.ok(hermitageStops.every(isRenderableMapPoint));
+  assert.equal(new Set(hermitageStops.map((location) => location.lat + ',' + location.lon)).size, 1);
+});
+
+test('route segments do not bridge over an unmapped story stop', () => {
+  const segments = createRouteSegments(locations, routeGroups);
+  for (const segment of segments) {
+    const index = segment.route.locationIds.indexOf(segment.fromId);
+    assert.notEqual(index, -1);
+    assert.equal(segment.route.locationIds[index + 1], segment.toId);
+  }
 });
