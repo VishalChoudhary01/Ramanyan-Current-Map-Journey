@@ -133,6 +133,8 @@ export function updateLocationMarkerLabels(map, markerGroups, locations, activeI
     const displayName = group.indices.length > 1 && !active
       ? group.indices.length + ' story moments'
       : labelContent.name;
+    group.activeLabel.textContent = active ? (location.markerActiveLabel || 'CURRENT LOCATION') : '';
+    group.activeLabel.hidden = !active;
     group.labelName.textContent = displayName;
     group.labelPlace.textContent = labelContent.place;
     group.element.setAttribute('aria-label', group.indices.length > 1
