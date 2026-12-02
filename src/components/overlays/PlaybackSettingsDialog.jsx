@@ -1,7 +1,23 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Clock3, Gauge, Volume2, X } from 'lucide-react';
+import { Clock3, Gauge, Languages, Moon, Sun, Volume2, X } from 'lucide-react';
 
-export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, stopDuration, onDurationChange, t, volume = 0.9, onVolumeChange, autoNarrate = false, onAutoNarrateChange }) {
+export function PlaybackSettingsDialog({
+  open,
+  onClose,
+  speed,
+  onSpeedChange,
+  stopDuration,
+  onDurationChange,
+  t,
+  volume = 0.9,
+  onVolumeChange,
+  autoNarrate = false,
+  onAutoNarrateChange,
+  language = 'en',
+  onLanguageChange,
+  theme = 'dark',
+  onToggleTheme,
+}) {
   return (
     <AnimatePresence>
       {open && (
@@ -30,6 +46,30 @@ export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, st
               </div>
               <button type="button" className="icon-button" onClick={onClose} aria-label={t('close')}><X size={18} /></button>
             </header>
+
+            <div className="setting-row setting-row--preferences">
+              <div className="setting-icon"><Languages size={17} /></div>
+              <div className="setting-copy">
+                <strong>{t('language')}</strong>
+                <small>{language === 'en' ? 'English' : 'हिन्दी'}</small>
+              </div>
+              <div className="setting-language-switch" role="group" aria-label={t('language')}>
+                <button type="button" aria-pressed={language === 'en'} onClick={() => onLanguageChange?.('en')}>EN</button>
+                <button type="button" aria-pressed={language === 'hi'} onClick={() => onLanguageChange?.('hi')}>हिन्दी</button>
+              </div>
+            </div>
+
+            <div className="setting-row setting-row--appearance">
+              <div className="setting-icon">{theme === 'dark' ? <Moon size={17} /> : <Sun size={17} />}</div>
+              <div className="setting-copy">
+                <strong>{t('appearance')}</strong>
+                <small>{theme === 'dark' ? t('switchToLight') : t('switchToDark')}</small>
+              </div>
+              <button className="setting-theme-button" type="button" onClick={onToggleTheme}>
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                <span>{theme === 'dark' ? t('switchToLight') : t('switchToDark')}</span>
+              </button>
+            </div>
 
             <div className="setting-row">
               <div className="setting-icon"><Gauge size={17} /></div>
@@ -63,7 +103,6 @@ export function PlaybackSettingsDialog({ open, onClose, speed, onSpeedChange, st
                 aria-label={t('timeAtPlace')}
               />
             </div>
-
 
             <div className="setting-row setting-row--narration">
               <div className="setting-icon"><Volume2 size={17} /></div>
