@@ -1,3 +1,5 @@
+import { isRenderableMapPoint } from './mapLocation.js';
+
 const EARTH_RADIUS_KM = 6371;
 const toRadians = (value) => (value * Math.PI) / 180;
 const toDegrees = (value) => (value * 180) / Math.PI;
@@ -63,7 +65,7 @@ export function createRouteSegments(locations, routeGroups) {
       const toId = route.locationIds[index + 1];
       const from = locations[fromId];
       const to = locations[toId];
-      if (!from || !to) return;
+      if (!isRenderableMapPoint(from) || !isRenderableMapPoint(to)) return;
 
       const coordinateEdgeKey = createCoordinateEdgeKey(from, to);
       if (seenEdges.has(coordinateEdgeKey)) return;
@@ -104,8 +106,12 @@ export function getCompletedEdgeKeys(journeyLegs, activeIndex, locations = null)
     if (leg.fromIndex >= activeIndex) return;
     leg.waypointIds.slice(0, -1).forEach((fromId, index) => {
       const toId = leg.waypointIds[index + 1];
-      if (locations?.[fromId] && locations?.[toId]) {
-        completed.add(createCoordinateEdgeKey(locations[fromId], locations[toId]));
+      if (locations) {
+        const from = locations[fromId];
+        const to = locations[toId];
+        if (isRenderableMapPoint(from) && isRenderableMapPoint(to)) {
+          completed.add(createCoordinateEdgeKey(from, to));
+        }
       } else {
         completed.add(createEdgeKey(fromId, toId));
       }
@@ -132,7 +138,7 @@ export function getLegEdgeKeys(leg, locations) {
     const toId = leg.waypointIds[index + 1];
     const from = locations[fromId];
     const to = locations[toId];
-    if (from && to) edges.add(createCoordinateEdgeKey(from, to));
+    if (isRenderableMapPoint(from) && isRenderableMapPoint(to)) edges.add(createCoordinateEdgeKey(from, to));
   });
   return edges;
 }
@@ -141,9 +147,10 @@ export function getLegEdgeKeys(leg, locations) {
 // consistent particle speed and the trail never jumps across unrelated points.
 export function sampleJourneyPath(locations, waypointIds, progress, stepsPerLeg = 34) {
   const ids = Array.isArray(waypointIds) ? waypointIds : [];
+  if (!ids.length || ids.some((id) => !isRenderableMapPoint(locations[id]))) return [];
   if (ids.length < 2) {
     const location = locations[ids[0]];
-    return location ? [[location.lon, location.lat]] : [];
+    return [[location.lon, location.lat]];
   }
 
   const legs = ids.slice(0, -1).map((fromId, index) => {
