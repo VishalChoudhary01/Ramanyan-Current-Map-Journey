@@ -5,21 +5,23 @@ const STORAGE_KEY = 'ramayana-ambient-music-v1';
 const DEFAULT_VOLUME = 0.1;
 const MAX_VOLUME = 0.25;
 const DUCK_FACTOR = 0.22;
+const GESTURE_DEDUPE_MS = 650;
 
 function clampVolume(value) {
   return Math.min(MAX_VOLUME, Math.max(0, Number(value) || 0));
 }
 
 function readPreference() {
-  if (typeof window === 'undefined') return { volume: DEFAULT_VOLUME };
+  if (typeof window === 'undefined') return { enabled: true, volume: DEFAULT_VOLUME };
 
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
     return {
+      enabled: saved?.enabled !== false,
       volume: Number.isFinite(saved?.volume) ? clampVolume(saved.volume) : DEFAULT_VOLUME,
     };
   } catch {
-    return { volume: DEFAULT_VOLUME };
+    return { enabled: true, volume: DEFAULT_VOLUME };
   }
 }
 
@@ -33,10 +35,12 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
   const gainRef = useRef(null);
   const sourceRef = useRef(null);
   const fadeRef = useRef(null);
+  const stopRef = useRef(null);
   const playPromiseRef = useRef(null);
   const preferenceRef = useRef(preference);
   const narrationActiveRef = useRef(narrationActive);
   const lastGestureAtRef = useRef(0);
+  const hasUserGestureRef = useRef(false);
   const hasPlaybackStartedRef = useRef(false);
 
   useEffect(() => { preferenceRef.current = preference; }, [preference]);
@@ -67,7 +71,7 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
       sourceRef.current = source;
       gainRef.current = gain;
     } catch {
-      // Native media-volume playback remains available when Web Audio is unavailable.
+      // Keep native audio playback available when Web Audio is unsupported.
       audio.volume = currentTargetVolume();
     }
   }, [currentTargetVolume]);
@@ -105,13 +109,17 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
 
   const play = useCallback(async ({ userGesture = false } = {}) => {
     const audio = audioRef.current;
-    if (!audio) return false;
+    if (!audio || !preferenceRef.current.enabled) return false;
     if (playPromiseRef.current && !userGesture) return playPromiseRef.current;
+
+    if (stopRef.current) {
+      window.clearTimeout(stopRef.current);
+      stopRef.current = null;
+    }
 
     const playTask = (async () => {
       try {
-        // On mobile, create/resume Web Audio directly in the loader's gesture
-        // handler. On desktop, native audio can autoplay when browser policy allows.
+        // Build/resume Web Audio inside the same native gesture as media.play().
         if (userGesture) ensureAudioGraph();
 
         const context = audioContextRef.current;
@@ -122,9 +130,9 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
         await Promise.all([resumePromise, mediaPromise].filter(Boolean));
 
         if (context && context.state !== 'running') {
-          const blockedError = new Error('Audio playback is waiting for browser permission.');
-          blockedError.name = 'NotAllowedError';
-          throw blockedError;
+          const blocked = new Error('Audio playback is waiting for browser permission.');
+          blocked.name = 'NotAllowedError';
+          throw blocked;
         }
 
         hasPlaybackStartedRef.current = true;
@@ -150,19 +158,36 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
     }
   }, [currentTargetVolume, ensureAudioGraph, fadeTo]);
 
-  const unlockFromIntro = useCallback(() => {
-    const now = Date.now();
-    // Pointer and touch events can describe the same physical tap on some
-    // browsers. Avoid creating two media playback requests for that one gesture.
-    if (now - lastGestureAtRef.current < 700) return;
-    lastGestureAtRef.current = now;
-    void play({ userGesture: true });
-  }, [play]);
+  const stop = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (stopRef.current) window.clearTimeout(stopRef.current);
+    fadeTo(0, 240);
+    stopRef.current = window.setTimeout(() => {
+      audio.pause();
+      setPlaying(false);
+      stopRef.current = null;
+    }, 250);
+  }, [fadeTo]);
+
+  const setEnabled = useCallback((enabled, options = {}) => {
+    const nextEnabled = Boolean(enabled);
+    preferenceRef.current = { ...preferenceRef.current, enabled: nextEnabled };
+    setPreference((current) => ({ ...current, enabled: nextEnabled }));
+
+    if (nextEnabled) void play({ userGesture: options.userGesture === true });
+    else stop();
+  }, [play, stop]);
+
+  const toggle = useCallback(() => {
+    setEnabled(!preferenceRef.current.enabled, { userGesture: true });
+  }, [setEnabled]);
 
   const setVolume = useCallback((volume) => {
     const nextVolume = clampVolume(volume);
-    preferenceRef.current = { volume: nextVolume };
-    setPreference({ volume: nextVolume });
+    preferenceRef.current = { ...preferenceRef.current, volume: nextVolume };
+    setPreference((current) => ({ ...current, volume: nextVolume }));
   }, []);
 
   useEffect(() => {
@@ -193,21 +218,50 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
     audio.addEventListener('pause', onPause);
     audio.addEventListener('error', onError);
 
+    const onFirstInteraction = (event) => {
+      if (!preferenceRef.current.enabled || hasUserGestureRef.current) return;
+
+      const target = event.target;
+      const isMusicControl = typeof Element !== 'undefined'
+        && target instanceof Element
+        && target.closest('.ambient-toggle');
+      if (isMusicControl) return;
+
+      const now = Date.now();
+      if (now - lastGestureAtRef.current < GESTURE_DEDUPE_MS) return;
+      lastGestureAtRef.current = now;
+
+      // Any first tap/click on the intro, static boot screen, map or story UI
+      // is a valid browser activation gesture for the ambient soundtrack.
+      void play({ userGesture: true }).then((started) => {
+        if (started) hasUserGestureRef.current = true;
+      });
+    };
+
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && hasPlaybackStartedRef.current && audio.paused) {
         void play();
       }
     };
+
+    window.addEventListener('pointerdown', onFirstInteraction, true);
+    window.addEventListener('touchstart', onFirstInteraction, { capture: true, passive: true });
+    window.addEventListener('click', onFirstInteraction, true);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     audio.load();
-    // First attempt: browsers that permit audible autoplay begin immediately.
-    // If blocked, the IntroLoader touch/pointer handler calls unlockFromIntro.
-    void play();
+    // Try audible autoplay first. Mobile browsers that block it wait for the
+    // first genuine interaction captured globally above.
+    if (preferenceRef.current.enabled) void play();
 
     return () => {
+      window.removeEventListener('pointerdown', onFirstInteraction, true);
+      window.removeEventListener('touchstart', onFirstInteraction, true);
+      window.removeEventListener('click', onFirstInteraction, true);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+
       if (fadeRef.current) window.clearInterval(fadeRef.current);
+      if (stopRef.current) window.clearTimeout(stopRef.current);
 
       audio.pause();
       audio.removeEventListener('canplay', onCanPlay);
@@ -226,21 +280,23 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ volume: preference.volume }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preference));
     } catch {
       // Local storage can be unavailable in private or restricted browsing modes.
     }
 
-    if (playing) {
+    if (playing && preference.enabled) {
       fadeTo(currentTargetVolume(), narrationActive ? 360 : 650);
     }
   }, [currentTargetVolume, fadeTo, narrationActive, playing, preference]);
 
   return {
+    enabled: preference.enabled,
     volume: preference.volume,
     playing,
     status,
+    setEnabled,
+    toggle,
     setVolume,
-    unlockFromIntro,
   };
 }

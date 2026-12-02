@@ -66,10 +66,28 @@ test('the loader forwards touch and pointer gestures to unlock mobile audio', ()
   assert.match(hookSource, /play\(\{ userGesture: true \}\)/);
 });
 
-test('mobile theme control remains circular and right aligned', () => {
+
+test('the first pointer, touch or click anywhere starts playback when ambience is enabled', () => {
+  assert.match(hookSource, /window\.addEventListener\('pointerdown', onFirstInteraction, true\)/);
+  assert.match(hookSource, /window\.addEventListener\('touchstart', onFirstInteraction, \{ capture: true, passive: true \}\)/);
+  assert.match(hookSource, /window\.addEventListener\('click', onFirstInteraction, true\)/);
+  assert.match(hookSource, /void play\(\{ userGesture: true \}\)\.then/);
+});
+
+test('ambient music can be turned off from the map tools and defaults to enabled', () => {
   const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
   const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
-  assert.match(appSource, /className="mobile-theme-toggle"/);
-  assert.match(cssSource, /\.mobile-theme-toggle[\s\S]*border-radius: 50%/);
+  assert.match(hookSource, /enabled: saved\?\.enabled !== false/);
+  assert.match(appSource, /className=\{backgroundMusic\.enabled && backgroundMusic\.playing \? 'ambient-toggle is-on' : 'ambient-toggle'\}/);
+  assert.match(appSource, /onClick=\{backgroundMusic\.toggle\}/);
+  assert.match(cssSource, /\.ambient-toggle[\s\S]*\.ambient-toggle\.is-on/);
+  assert.doesNotMatch(appSource, /ambient-toggle--mobile/);
+  assert.doesNotMatch(appSource, /onUnlockAudio/);
+});
+
+test('the ambience off preference and volume are saved together', () => {
+  assert.match(hookSource, /localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(preference\)\)/);
+  assert.match(hookSource, /if \(nextEnabled\) void play/);
+  assert.match(hookSource, /else stop\(\)/);
 });

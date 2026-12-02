@@ -1944,6 +1944,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
 }
 
+/* Optional ambient off/on action inside the map tool rail. */
+.ambient-toggle {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  transition: color .2s ease, background .2s ease;
+}
+.ambient-toggle.is-on { color: var(--accent); }
+.ambient-toggle:hover { background: var(--surface-soft); color: var(--accent); }
+
 /* Mobile and tablet theme action: discreet circular control at the right edge. */
 .mobile-theme-toggle {
   display: none;

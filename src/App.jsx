@@ -2,7 +2,7 @@ import { isRenderableMapPoint } from './lib/mapLocation.js';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { LngLatBounds } from 'maplibre-gl';
-import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain } from 'lucide-react';
+import { Compass, List, Moon, Play, Sun, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw, Mountain, Volume2, VolumeX } from 'lucide-react';
 import { locations } from './data/locations.js';
 import { chapters } from './data/stages.js';
 import { useJourneyPlayback } from './hooks/useJourneyPlayback.js';
@@ -212,7 +212,6 @@ export function App() {
             tagline={t('brandTagline')}
             subtitle={t('introTitle')}
             onComplete={handleIntroComplete}
-            onUnlockAudio={backgroundMusic.unlockFromIntro}
           />
         ) : (
           <motion.div
@@ -280,6 +279,17 @@ export function App() {
           </div>
 
           <div className="map-tools" aria-label={t('mapControls')}>
+            <button
+              type="button"
+              className={backgroundMusic.enabled && backgroundMusic.playing ? 'ambient-toggle is-on' : 'ambient-toggle'}
+              onClick={backgroundMusic.toggle}
+              title={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')}
+              aria-label={backgroundMusic.enabled ? t('ambientMusicOff') : t('ambientMusicOn')}
+              aria-pressed={backgroundMusic.enabled}
+            >
+              {backgroundMusic.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+            <span className="tool-separator" />
             <button type="button" onClick={() => zoom(1)} title={t('zoomIn')} aria-label={t('zoomIn')}><ZoomIn size={17} /></button>
             <button type="button" onClick={() => zoom(-1)} title={t('zoomOut')} aria-label={t('zoomOut')}><ZoomOut size={17} /></button>
             <span className="tool-separator" />

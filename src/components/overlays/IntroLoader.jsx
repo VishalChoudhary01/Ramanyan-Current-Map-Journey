@@ -132,7 +132,7 @@ function disposeEnvironmentScene(environmentScene) {
   });
 }
 
-export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComplete, onUnlockAudio }) {
+export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComplete }) {
   const mountRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
   const [visible, setVisible] = useState(true);
@@ -432,8 +432,6 @@ export function IntroLoader({ reducedMotion = false, tagline, subtitle, onComple
       {visible && (
         <motion.div
           className="intro-loader"
-          onPointerDownCapture={onUnlockAudio}
-          onTouchStartCapture={onUnlockAudio}
           role="status"
           aria-live="polite"
           aria-label={tagline || 'Preparing the Ramayana journey'}
