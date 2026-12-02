@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { locations } from '../data/locations.js';
 import { hindiLocations } from '../i18n/hindiContent.js';
 import { getMapLabel, isRenderableMapPoint } from './mapLocation.js';
-import { createRouteSegments, sampleJourneyPath } from './routeGeometry.js';
-import { routeGroups } from '../data/stages.js';
+import { createRouteFeatureCollection, createRouteSegments, sampleJourneyPath } from './routeGeometry.js';
+import { journeyLegs, routeGroups } from '../data/stages.js';
+import { ramSetuGeometry, ramSetuGeometryMetadata } from '../data/geography/ramSetu.js';
 
 const expectedIds = Array.from({length: 41}, (_, index) => index);
 const intentionallyUnmapped = [3,7,9,11,12,13,17,18,22,23,24,25,26,31,32,39];
@@ -71,16 +72,56 @@ test('undefined, null, whitespace and literal undefined labels are rejected', ()
   }
 });
 
-test('route geometry only uses verified map points', () => {
+test('explicit route graph connects verified anchors across unmapped story stops', () => {
   const segments = createRouteSegments(locations, routeGroups);
-  assert.ok(segments.length > 0);
-  for (const segment of segments) {
+  const edgeSet = new Set(segments.filter((segment) => segment.type === 'narrative')
+    .map((segment) => [segment.fromId, segment.toId].join(':')));
+
+  for (const expectedEdge of ['0:1', '1:2', '2:4', '4:5', '5:6', '6:8', '8:10', '10:14', '14:15', '15:16', '16:19', '16:20', '20:21', '19:27', '27:28', '28:29', '30:33', '35:36', '38:40']) {
+    assert.ok(edgeSet.has(expectedEdge), `Missing route connection ${expectedEdge}`);
+  }
+  for (const forbiddenEdge of ['2:3', '3:4', '6:7', '7:8', '10:11', '11:12', '12:13', '13:14', '38:39', '39:40']) {
+    assert.equal(edgeSet.has(forbiddenEdge), false, `Unexpected route through unresolved stop ${forbiddenEdge}`);
+  }
+
+  for (const segment of segments.filter((item) => item.type === 'narrative')) {
     assert.ok(isRenderableMapPoint(segment.from));
     assert.ok(isRenderableMapPoint(segment.to));
   }
 });
 
-test('a narrative leg with an unmapped stop does not create a fabricated particle path', () => {
+test('Ram Setu is represented as a geographic line and not an artificial story pin', () => {
+  const bridge = locations[22];
+  assert.equal(bridge.mapDisplay.type, 'none');
+  assert.equal(bridge.lat, null);
+  assert.equal(bridge.lon, null);
+  assert.equal(ramSetuGeometry.type, 'LineString');
+  assert.ok(ramSetuGeometry.coordinates.length >= 10);
+  assert.deepEqual(ramSetuGeometry.coordinates[0], [79.42, 9.17]);
+  assert.deepEqual(ramSetuGeometry.coordinates.at(-1), [79.71667, 9.1]);
+  assert.equal(ramSetuGeometryMetadata.precision, 'generalized-satellite-trace');
+  assert.ok(routeGroups.some((route) => route.type === 'geographic-feature' && route.geometry === ramSetuGeometry));
+});
+
+test('all route feature coordinates are valid and the feature line has its own style type', () => {
+  const segments = createRouteSegments(locations, routeGroups);
+  const featureCollection = createRouteFeatureCollection(segments, journeyLegs, 0, locations);
+  assert.equal(featureCollection.type, 'FeatureCollection');
+  for (const feature of featureCollection.features) {
+    assert.equal(feature.geometry.type, 'LineString');
+    assert.ok(feature.geometry.coordinates.length >= 2);
+    for (const [longitude, latitude] of feature.geometry.coordinates) {
+      assert.ok(Number.isFinite(longitude) && Math.abs(longitude) <= 180);
+      assert.ok(Number.isFinite(latitude) && Math.abs(latitude) <= 90);
+    }
+  }
+  assert.ok(featureCollection.features.some((feature) => feature.properties.lineKind === 'geographic-feature'));
+});
+
+test('animated journey legs use only verified anchors even when a leg skips unpinned scenes', () => {
+  const exileJourney = journeyLegs.find((leg) => leg.fromIndex === 2);
+  assert.deepEqual(exileJourney.waypointIds, [2, 4]);
+  assert.ok(sampleJourneyPath(locations, exileJourney.waypointIds, 0.5).length > 1);
   assert.deepEqual(sampleJourneyPath(locations, [3, 4], 0.5), []);
   assert.deepEqual(sampleJourneyPath(locations, [31, 32], 0.5), []);
 });
@@ -90,15 +131,6 @@ test('Valmiki hermitage story scenes share the current Bithoor Ashram marker', (
   assert.equal(hermitageStops.length, 3);
   assert.ok(hermitageStops.every(isRenderableMapPoint));
   assert.equal(new Set(hermitageStops.map((location) => location.lat + ',' + location.lon)).size, 1);
-});
-
-test('route segments do not bridge over an unmapped story stop', () => {
-  const segments = createRouteSegments(locations, routeGroups);
-  for (const segment of segments) {
-    const index = segment.route.locationIds.indexOf(segment.fromId);
-    assert.notEqual(index, -1);
-    assert.equal(segment.route.locationIds[index + 1], segment.toId);
-  }
 });
 
 test('a malformed present-day label falls back to the valid regional name', () => {
