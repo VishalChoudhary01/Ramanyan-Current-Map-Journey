@@ -1,6 +1,7 @@
 export const messages = {
   en: {
     language: 'Language',
+    appearance: 'Appearance',
     brandTagline: 'THE RAMAYANA JOURNEY',
     tagline: 'Follow the story, place by place',
     places: 'Places',
@@ -97,6 +98,7 @@ export const messages = {
   },
   hi: {
     language: 'भाषा',
+    appearance: 'दिखावट',
     brandTagline: 'रामायण की यात्रा',
     tagline: 'कथा को स्थान-दर-स्थान जानें',
     places: 'स्थान',
