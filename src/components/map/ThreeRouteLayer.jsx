@@ -1,75 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { journeyLegs, routeGroups } from '../../data/stages.js';
-import { createRouteSegments, findJourneyLeg, getCompletedEdgeKeys, getLegEdgeKeys, sampleJourneyPath } from '../../lib/routeGeometry.js';
+import { journeyLegs } from '../../data/stages.js';
+import { findJourneyLeg, sampleJourneyPath } from '../../lib/routeGeometry.js';
 
 const MAX_TRAIL_POINTS = 180;
-
-function createRibbon(scene, segment, width, opacity, renderOrder) {
-  const pointCount = segment.coordinates.length;
-  const positions = new Float32Array(pointCount * 2 * 3);
-  const indices = new Uint32Array((pointCount - 1) * 6);
-
-  for (let index = 0; index < pointCount - 1; index += 1) {
-    const offset = index * 6;
-    const vertex = index * 2;
-    indices[offset] = vertex;
-    indices[offset + 1] = vertex + 1;
-    indices[offset + 2] = vertex + 2;
-    indices[offset + 3] = vertex + 1;
-    indices[offset + 4] = vertex + 3;
-    indices[offset + 5] = vertex + 2;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  const attribute = new THREE.BufferAttribute(positions, 3);
-  attribute.setUsage(THREE.DynamicDrawUsage);
-  geometry.setAttribute('position', attribute);
-  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-
-  const material = new THREE.MeshBasicMaterial({
-    color: segment.route.color,
-    transparent: true,
-    opacity,
-    side: THREE.DoubleSide,
-    depthTest: false,
-    depthWrite: false,
-  });
-
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = renderOrder;
-  scene.add(mesh);
-  return { geometry, attribute, material, mesh, width, segment };
-}
-
-function updateRibbon(ribbon, map) {
-  const { segment, width, attribute, geometry } = ribbon;
-  const positions = attribute.array;
-  const points = segment.coordinates.map((coordinate) => map.project(coordinate));
-
-  for (let index = 0; index < points.length; index += 1) {
-    const previous = points[Math.max(0, index - 1)];
-    const next = points[Math.min(points.length - 1, index + 1)];
-    const current = points[index];
-    const dx = next.x - previous.x;
-    const dy = next.y - previous.y;
-    const length = Math.max(0.0001, Math.hypot(dx, dy));
-    const normalX = (-dy / length) * width / 2;
-    const normalY = (dx / length) * width / 2;
-    const offset = index * 6;
-
-    positions[offset] = current.x + normalX;
-    positions[offset + 1] = current.y + normalY;
-    positions[offset + 2] = 0;
-    positions[offset + 3] = current.x - normalX;
-    positions[offset + 4] = current.y - normalY;
-    positions[offset + 5] = 0;
-  }
-
-  attribute.needsUpdate = true;
-  geometry.computeBoundingSphere();
-}
 
 function createDynamicTrail(scene, color, opacity, renderOrder) {
   const geometry = new THREE.BufferGeometry();
@@ -130,8 +64,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
   const latestRef = useRef({ activeIndex, progress, progressRef, isPlaying, reducedMotion });
   const requestRenderRef = useRef(null);
   latestRef.current = { activeIndex, progress, progressRef, isPlaying, reducedMotion };
-  const segments = useMemo(() => createRouteSegments(locations, routeGroups), [locations]);
-
   useEffect(() => {
     if (!map) return undefined;
     const host = map.getContainer();
@@ -150,12 +82,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
     const camera = new THREE.OrthographicCamera(0, 1, 0, 1, 0.1, 500);
     camera.position.set(0, 0, 200);
     camera.lookAt(0, 0, 0);
-
-    const ribbons = segments.map((segment) => ({
-      segment,
-      halo: createRibbon(scene, segment, 7.2, 0.18, 1),
-      core: createRibbon(scene, segment, 2.8, 0.78, 2),
-    }));
 
     const glowTexture = createGlowTexture();
     const glowMaterial = new THREE.SpriteMaterial({
@@ -187,8 +113,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
 
     let rafId = 0;
     let disposed = false;
-    let projectionDirty = true;
-    let lastStyledIndex = -1;
 
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -200,34 +124,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       camera.top = 0;
       camera.bottom = height;
       camera.updateProjectionMatrix();
-      projectionDirty = true;
-    };
-
-    const updateRouteGeometry = () => {
-      if (!projectionDirty) return;
-      ribbons.forEach(({ halo, core }) => {
-        updateRibbon(halo, map);
-        updateRibbon(core, map);
-      });
-      projectionDirty = false;
-    };
-
-    const updateRouteAppearance = () => {
-      const state = latestRef.current;
-      const completed = getCompletedEdgeKeys(journeyLegs, state.activeIndex, locations);
-      const activeLeg = findJourneyLeg(journeyLegs, state.activeIndex);
-      const active = activeLeg?.waypointIds.length === 2
-        ? getLegEdgeKeys(activeLeg, locations)
-        : new Set();
-
-      ribbons.forEach(({ segment, halo, core }) => {
-        const isComplete = completed.has(segment.coordinateEdgeKey);
-        const isActive = active.has(segment.coordinateEdgeKey);
-        halo.material.opacity = isComplete ? 0.25 : isActive ? 0.23 : 0.16;
-        core.material.opacity = isComplete ? 0.98 : isActive ? 0.96 : 0.76;
-        core.material.color.set(isActive ? '#efbd73' : segment.route.color);
-      });
-      lastStyledIndex = state.activeIndex;
     };
 
     const drawParticle = () => {
@@ -271,8 +167,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
     const render = (time = 0) => {
       rafId = 0;
       if (disposed || document.visibilityState === 'hidden') return;
-      updateRouteGeometry();
-      if (lastStyledIndex !== latestRef.current.activeIndex) updateRouteAppearance();
       drawParticle();
       renderer.render(scene, camera);
       if (latestRef.current.isPlaying && !latestRef.current.reducedMotion) {
@@ -284,10 +178,7 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       if (disposed || rafId || document.visibilityState === 'hidden') return;
       rafId = window.requestAnimationFrame(render);
     };
-    const onMapMove = () => {
-      projectionDirty = true;
-      requestRender();
-    };
+    const onMapMove = () => requestRender();
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') requestRender();
     };
@@ -310,13 +201,6 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       observer.disconnect();
       map.off('move', onMapMove);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      ribbons.forEach(({ halo, core }) => {
-        [halo, core].forEach((ribbon) => {
-          scene.remove(ribbon.mesh);
-          ribbon.geometry.dispose();
-          ribbon.material.dispose();
-        });
-      });
       trailGlow.geometry.dispose();
       trailGlow.material.dispose();
       trailCore.geometry.dispose();
@@ -329,7 +213,7 @@ export function ThreeRouteLayer({ map, locations, activeIndex, progress, progres
       renderer.domElement.remove();
       requestRenderRef.current = null;
     };
-  }, [map, locations, segments]);
+  }, [map, locations]);
 
   useEffect(() => {
     if (!map) return;
