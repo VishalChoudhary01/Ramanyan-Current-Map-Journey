@@ -61,9 +61,7 @@ export function createRouteSegments(locations, routeGroups) {
   const segments = [];
 
   routeGroups.forEach((route) => {
-    // Do not use placeholder coordinates for broad or unresolved story stops.
-    // The visible route only links the confirmed geographic anchors.
-    // Keep gaps when a story stop does not have a verified map point.
+    // Keep gaps where a story stop does not have a verified map point.
     // Never draw a shortcut across omitted places.
     route.locationIds.slice(0, -1).forEach((fromId, index) => {
       const toId = route.locationIds[index + 1];
