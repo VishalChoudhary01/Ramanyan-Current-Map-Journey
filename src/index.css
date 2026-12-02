@@ -425,6 +425,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   opacity: 1;
   transform: translateY(-50%);
 }
+.atlas-marker__active-label {
+  display: block;
+  color: var(--saffron);
+  font-size: 6px;
+  font-weight: 850;
+  letter-spacing: .8px;
+  line-height: 1.2;
+}
+.atlas-marker__active-label[hidden] { display: none; }
 .atlas-marker__label strong {
   overflow: hidden;
   color: var(--ink-strong);
@@ -494,15 +503,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .three-route-canvas {
   z-index: var(--z-route);
   pointer-events: none;
-}
-
-.atlas-marker.is-active .atlas-marker__label::before {
-  content: "ACTIVE LOCATION";
-  color: var(--saffron);
-  font-size: 6px;
-  font-weight: 850;
-  letter-spacing: 1px;
-  line-height: 1.2;
 }
 
 
@@ -585,14 +585,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-color: color-mix(in srgb, var(--saffron) 68%, var(--line));
   border-left-color: var(--saffron);
   box-shadow: 0 5px 17px rgba(27, 35, 26, .2);
-}
-.atlas-marker.is-active .atlas-marker__label::before {
-  content: "ACTIVE LOCATION";
-  color: var(--saffron);
-  font-size: 6px;
-  font-weight: 850;
-  letter-spacing: 1px;
-  line-height: 1.2;
 }
 .atlas-marker.is-active { z-index: 8 !important; }
 .atlas-marker__core { position: relative; z-index: 2; }
