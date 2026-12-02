@@ -20,6 +20,7 @@ export function PlaybackSettingsDialog({
   ambientEnabled = true,
   ambientVolume = 0.1,
   ambientPlaying = false,
+  ambientStatus = 'loading',
   onAmbientToggle,
   onAmbientVolumeChange,
 }) {
@@ -130,10 +131,16 @@ export function PlaybackSettingsDialog({
               <div className="setting-icon">{ambientEnabled && ambientPlaying ? <Volume2 size={17} /> : <VolumeX size={17} />}</div>
               <div className="setting-copy">
                 <strong>{t('ambientMusic')}</strong>
-                <small>{ambientEnabled ? t('ambientMusicHint') : t('disabled')}</small>
+                <small>{ambientEnabled
+                  ? ambientPlaying
+                    ? t('ambientMusicHint')
+                    : ambientStatus === 'unavailable'
+                      ? t('ambientMusicUnavailable')
+                      : t('ambientMusicWaiting')
+                  : t('disabled')}</small>
               </div>
               <label className="setting-switch">
-                <input type="checkbox" checked={ambientEnabled} onChange={onAmbientToggle} aria-label={t('ambientMusic')} />
+                <input type="checkbox" checked={ambientEnabled} onChange={(event) => onAmbientToggle?.(event.target.checked)} aria-label={t('ambientMusic')} />
                 <span>{ambientEnabled ? t('enabled') : t('disabled')}</span>
               </label>
             </div>

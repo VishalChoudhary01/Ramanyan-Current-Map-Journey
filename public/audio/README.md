@@ -1,14 +1,18 @@
 # Ambient soundtrack asset
 
-Place the licensed Pixabay MP3 at:
+The selected tanpura recording is stored at:
 
-`public/audio/indian-tanpura-313494.mp3`
+`public/audio/bgm/indian-tanpura.mp3`
 
-Source: [INDIAN TANPURA by ETHNICsoundscapes](https://pixabay.com/sound-effects/musical-indian-tanpura-313494/)
+The application serves it locally at:
+
+`/audio/bgm/indian-tanpura.mp3`
+
+Source: [Indian Tanpura by ETHNICsoundscapes](https://pixabay.com/sound-effects/musical-indian-tanpura-313494/)
 
 - Format: MP3
-- Duration: 1:08
+- Duration: approximately 1:08
 - License: Pixabay Content License
 - Credit: Indian Tanpura — ETHNICsoundscapes, via Pixabay
 
-The application references this local asset so playback does not depend on Pixabay being available at runtime. Do not distribute this audio as a standalone download.
+The local file keeps playback independent of Pixabay availability. Do not distribute the audio as a standalone download.
