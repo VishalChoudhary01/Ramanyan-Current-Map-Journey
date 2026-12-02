@@ -30,3 +30,24 @@ test('ambient playback starts quietly and ducks while narration is active', () =
   assert.match(hookSource, /const DUCK_FACTOR = 0\\.22/);
   assert.match(hookSource, /narrationActive \\? DUCK_FACTOR : 1/);
 });
+
+
+test('successful playback ramps the Web Audio gain to the selected ambient volume', () => {
+  assert.match(hookSource, /fadeTo\(currentTargetVolume\(\), userGesture \? 480 : 120\)/);
+  assert.match(hookSource, /gain\.gain\.value = 0/);
+});
+
+test('mobile audio context setup is deferred to a real user gesture', () => {
+  assert.match(hookSource, /if \(userGesture\) ensureAudioGraph\(\)/);
+  assert.match(hookSource, /play\(\{ userGesture: true \}\)/);
+});
+
+test('the app exposes a responsive mobile theme control and floating music control', () => {
+  const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+  const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+
+  assert.match(appSource, /className="mobile-theme-toggle"/);
+  assert.match(appSource, /ambient-toggle--mobile/);
+  assert.match(cssSource, /\.mobile-theme-toggle[\s\S]*border-radius: 50%/);
+  assert.match(cssSource, /\.ambient-toggle--mobile[\s\S]*border-radius: 999px/);
+});

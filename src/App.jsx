@@ -69,7 +69,7 @@ export function App() {
       backgroundMusic.setEnabled(true);
       return;
     }
-    backgroundMusic.retry();
+    backgroundMusic.retry({ userGesture: true });
   }, [backgroundMusic.enabled, backgroundMusic.playing, backgroundMusic.retry, backgroundMusic.setEnabled]);
 
   // Automatic mode is scene-driven: one recording must finish before the
@@ -256,6 +256,15 @@ export function App() {
               <span>{playback.isPlaying ? t('pauseJourney') : playback.navigationRequest > 0 ? t('resumeJourney') : t('startJourney')}</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="mobile-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? t('switchToDark') : t('switchToLight')}
+            title={theme === 'light' ? t('switchToDark') : t('switchToLight')}
+          >
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
         </header>
 
         <main className="atlas-main">
@@ -296,6 +305,18 @@ export function App() {
               {ambientMusicActive ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
           </div>
+
+          <button
+            type="button"
+            className={ambientMusicActive ? 'ambient-toggle ambient-toggle--mobile is-on' : 'ambient-toggle ambient-toggle--mobile'}
+            onClick={handleAmbientMusicToggle}
+            title={ambientMusicActive ? t('ambientMusicOff') : t('ambientMusicOn')}
+            aria-label={ambientMusicActive ? t('ambientMusicOff') : t('ambientMusicOn')}
+            aria-pressed={ambientMusicActive}
+          >
+            {ambientMusicActive ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            <span>{ambientMusicActive ? t('ambientMusic') : backgroundMusic.status === 'blocked' ? t('tapForMusic') : t('ambientMusicOn')}</span>
+          </button>
 
           <div className="map-legend">
             <span className="legend-label">{t('journeyPaths')}</span>
