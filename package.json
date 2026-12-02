@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "narration:export": "node scripts/narration/export-scripts.mjs",
     "narration:generate": "python scripts/narration/generate_narration.py --language all",
-    "test:narration": "node --test src/data/narration.test.js"
+    "test:narration": "node --test src/data/narration.test.js",
+    "test:map": "node --test src/lib/mapLocation.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
