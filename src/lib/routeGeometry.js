@@ -63,9 +63,10 @@ export function createRouteSegments(locations, routeGroups) {
   routeGroups.forEach((route) => {
     // Do not use placeholder coordinates for broad or unresolved story stops.
     // The visible route only links the confirmed geographic anchors.
-    const mapLocationIds = route.locationIds.filter((id) => isRenderableMapPoint(locations[id]));
-    mapLocationIds.slice(0, -1).forEach((fromId, index) => {
-      const toId = mapLocationIds[index + 1];
+    // Keep gaps when a story stop does not have a verified map point.
+    // Never draw a shortcut across omitted places.
+    route.locationIds.slice(0, -1).forEach((fromId, index) => {
+      const toId = route.locationIds[index + 1];
       const from = locations[fromId];
       const to = locations[toId];
       if (!isRenderableMapPoint(from) || !isRenderableMapPoint(to)) return;
