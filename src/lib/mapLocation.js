@@ -10,7 +10,8 @@ export function isRenderableMapPoint(location) {
   if (typeof location.lat !== 'number' || typeof location.lon !== 'number') return false;
   if (!Number.isFinite(location.lat) || !Number.isFinite(location.lon)) return false;
   if (location.lat < -90 || location.lat > 90 || location.lon < -180 || location.lon > 180) return false;
-  return Boolean(cleanLabel(location.name) && cleanLabel(location.presentDayName || location.region));
+  const place = cleanLabel(location.presentDayName) || cleanLabel(location.region);
+  return Boolean(cleanLabel(location.name) && place);
 }
 
 export function getMapLabel(location) {
