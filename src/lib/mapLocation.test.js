@@ -100,3 +100,16 @@ test('route segments do not bridge over an unmapped story stop', () => {
     assert.equal(segment.route.locationIds[index + 1], segment.toId);
   }
 });
+
+test('a malformed present-day label falls back to the valid regional name', () => {
+  const candidate = {
+    mapDisplay: { type: 'point' },
+    lat: 10,
+    lon: 20,
+    name: 'Known place',
+    presentDayName: 'undefined',
+    region: 'Confirmed region',
+  };
+  assert.equal(isRenderableMapPoint(candidate), true);
+  assert.deepEqual(getMapLabel(candidate), { name: 'Known place', place: 'Confirmed region' });
+});
