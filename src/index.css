@@ -34,10 +34,12 @@
   --z-map: 0;
   --z-route: 2;
   --z-markers: 4;
-  --z-map-controls: 12;
-  --z-panels: 20;
-  --z-timeline: 22;
-  --z-header: 30;
+  --z-map-context: 22;
+  --z-map-status: 23;
+  --z-map-controls: 24;
+  --z-panels: 26;
+  --z-timeline: 28;
+  --z-header: 40;
   --z-popover: 50;
   --z-modal-backdrop: 100;
   --z-modal: 110;
@@ -113,10 +115,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 :root[data-theme="dark"] .atlas-marker.is-active .atlas-marker__core { background: #e1c48c; border-color: #223128; }
 :root[data-theme="dark"] .atlas-marker.is-active .atlas-marker__halo { border-color: rgba(224,190,127,.58); }
 @keyframes marker-pulse { 0% { transform: scale(.8); opacity: .8; } 100% { transform: scale(1.85); opacity: 0; } }
-.map-error { position: absolute; z-index: 15; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(620px, calc(100% - 24px)); padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-soft); font-size: 10px; }
+.map-error { position: absolute; z-index: var(--z-map-status); top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(620px, calc(100% - 24px)); padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-soft); font-size: 10px; }
 .map-error button { border: 0; color: var(--saffron); background: transparent; font-weight: 700; white-space: nowrap; }
 
-.map-intro-card { position: absolute; z-index: var(--z-panels); left: 19px; top: 18px; display: flex; align-items: flex-start; gap: 11px; min-width: 232px; padding: 13px 15px; background: color-mix(in srgb, var(--surface-raised) 94%, transparent); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow-soft); pointer-events: none; }
+.map-intro-card { position: absolute; z-index: var(--z-map-context); left: 19px; top: 18px; display: flex; align-items: flex-start; gap: 11px; min-width: 232px; padding: 13px 15px; background: color-mix(in srgb, var(--surface-raised) 94%, transparent); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow-soft); pointer-events: none; }
 .intro-ornament { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--saffron); font-size: 17px; flex: 0 0 auto; }
 .map-intro-card .eyebrow { display: block; margin-bottom: 5px; }
 .map-intro-card strong { display: block; color: var(--ink-strong); font: 600 17px/1.18 var(--font-display); letter-spacing: -.2px; }
@@ -126,13 +128,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .map-tools button { width: 33px; height: 33px; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--ink); transition: background .2s ease, color .2s ease; }
 .map-tools button:hover { background: var(--surface-soft); color: var(--saffron); }
 .tool-separator { height: 1px; margin: 1px 4px; background: var(--line); }
-.map-legend { position: absolute; z-index: var(--z-panels); left: 18px; bottom: 156px; display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; background: color-mix(in srgb, var(--surface-raised) 95%, transparent); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-soft); color: var(--muted); font-size: 9px; }
+.map-legend { position: absolute; z-index: var(--z-map-context); left: 18px; bottom: 156px; display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; background: color-mix(in srgb, var(--surface-raised) 95%, transparent); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-soft); color: var(--muted); font-size: 9px; }
 .legend-label { margin-bottom: 1px; color: var(--muted-soft); font-size: 7px; font-weight: 800; letter-spacing: 1.5px; }
 .map-legend > span:not(.legend-label) { display: flex; align-items: center; gap: 8px; }
 .legend-point { width: 7px; height: 7px; border-radius: 50%; background: var(--saffron); box-shadow: 0 0 0 3px rgba(189,124,61,.15); }
 .legend-solid, .legend-dashed { width: 20px; height: 0; border-top: 2px solid #c77c3d; }
 .legend-dashed { border-top: 2px dashed #4f9690; }
-.bottom-note { position: absolute; right: 405px; bottom: 130px; z-index: 10; display: flex; align-items: center; gap: 13px; color: rgba(38,52,44,.56); font-size: 7px; letter-spacing: 1.2px; pointer-events: none; }
+.bottom-note { position: absolute; right: 405px; bottom: 130px; z-index: var(--z-map-context); display: flex; align-items: center; gap: 13px; color: rgba(38,52,44,.56); font-size: 7px; letter-spacing: 1.2px; pointer-events: none; }
 :root[data-theme="dark"] .bottom-note { color: rgba(231,235,224,.46); }
 
 .location-panel { position: absolute; z-index: var(--z-panels); top: 18px; right: 18px; bottom: 145px; width: 366px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-panel); }

@@ -14,6 +14,7 @@ export function LocationPanel({
   t,
   narration,
   onNarrationToggle,
+  entrance,
 }) {
   const listenLabel = narration.loading
     ? t('narrationLoading')
@@ -48,9 +49,7 @@ export function LocationPanel({
   return (
     <motion.aside
       className={'location-panel' + (expanded ? ' is-expanded' : '')}
-      initial={{ opacity: 0, x: 22 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+      {...entrance}
       aria-label={t('ariaLocationPanel')}
     >
       <div className="panel-mobile-bar">
