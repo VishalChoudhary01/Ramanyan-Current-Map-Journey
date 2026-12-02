@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { locations } from '../data/locations.js';
 import { hindiLocations } from '../i18n/hindiContent.js';
 import { getMapLabel, isRenderableMapPoint } from './mapLocation.js';
+import { createRouteSegments, sampleJourneyPath } from './routeGeometry.js';
+import { routeGroups } from '../data/stages.js';
 
 const expectedIds = Array.from({length: 41}, (_, index) => index);
 const intentionallyUnmapped = [3,7,9,11,12,13,17,18,22,23,24,25,26,31,32,33,34,35,39];
@@ -56,4 +58,26 @@ test('important modern anchors use corrected named-place coordinates', () => {
     assert.ok(isRenderableMapPoint(location));
     assert.deepEqual([location.lat, location.lon], coordinates);
   }
+});
+
+test('undefined, null, whitespace and literal undefined labels are rejected', () => {
+  for (const invalid of [undefined, null, '', '   ', 'undefined', 'null', 'NaN']) {
+    const candidate = { mapDisplay: { type: 'point' }, lat: 10, lon: 20, name: invalid, presentDayName: 'A real place' };
+    assert.equal(isRenderableMapPoint(candidate), false);
+    assert.equal(getMapLabel(candidate), null);
+  }
+});
+
+test('route geometry only uses verified map points', () => {
+  const segments = createRouteSegments(locations, routeGroups);
+  assert.ok(segments.length > 0);
+  for (const segment of segments) {
+    assert.ok(isRenderableMapPoint(segment.from));
+    assert.ok(isRenderableMapPoint(segment.to));
+  }
+});
+
+test('a narrative leg with an unmapped stop does not create a fabricated particle path', () => {
+  assert.deepEqual(sampleJourneyPath(locations, [3, 4], 0.5), []);
+  assert.deepEqual(sampleJourneyPath(locations, [31, 32], 0.5), []);
 });
