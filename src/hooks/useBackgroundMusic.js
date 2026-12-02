@@ -23,6 +23,10 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
   const [status, setStatus] = useState('loading');
   const audioRef = useRef(null);
   const fadeRef = useRef(null);
+  const stopRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const gainRef = useRef(null);
+  const sourceRef = useRef(null);
   const preferenceRef = useRef(preference);
   const narrationRef = useRef(narrationActive);
 
@@ -37,12 +41,15 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
     const audio = audioRef.current;
     if (!audio) return;
     if (fadeRef.current) window.clearInterval(fadeRef.current);
-    const start = audio.volume;
+    const gain = gainRef.current;
+    const start = gain ? gain.gain.value : audio.volume;
     const startedAt = performance.now();
     fadeRef.current = window.setInterval(() => {
       const progress = Math.min(1, (performance.now() - startedAt) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      audio.volume = Math.max(0, Math.min(1, start + (target - start) * eased));
+      const nextValue = Math.max(0, Math.min(1, start + (target - start) * eased));
+      if (gain) gain.gain.value = nextValue;
+      else audio.volume = nextValue;
       if (progress >= 1) {
         window.clearInterval(fadeRef.current);
         fadeRef.current = null;
@@ -54,6 +61,20 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
     const audio = audioRef.current;
     if (!audio || !preferenceRef.current.enabled) return false;
     try {
+      if (stopRef.current) window.clearTimeout(stopRef.current);
+      if (!audioContextRef.current && typeof window !== 'undefined' && window.AudioContext) {
+        const context = new window.AudioContext();
+        const gain = context.createGain();
+        const source = context.createMediaElementSource(audio);
+        source.connect(gain);
+        gain.connect(context.destination);
+        gain.gain.value = 0;
+        audio.volume = 1;
+        audioContextRef.current = context;
+        gainRef.current = gain;
+        sourceRef.current = source;
+      }
+      if (audioContextRef.current?.state === 'suspended') await audioContextRef.current.resume();
       await audio.play();
       setPlaying(true);
       setStatus('ready');
@@ -67,22 +88,29 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
 
   const pause = useCallback(() => {
     if (fadeRef.current) window.clearInterval(fadeRef.current);
+    if (stopRef.current) window.clearTimeout(stopRef.current);
     fadeTo(0, 260);
-    window.setTimeout(() => {
+    stopRef.current = window.setTimeout(() => {
       audioRef.current?.pause();
       setPlaying(false);
+      stopRef.current = null;
     }, 280);
   }, [fadeTo]);
 
   const toggle = useCallback(async () => {
-    const nextEnabled = !preferenceRef.current.enabled;
+    const currentEnabled = preferenceRef.current.enabled;
+    if (currentEnabled && !playing) {
+      await play();
+      return;
+    }
+    const nextEnabled = !currentEnabled;
     setPreference((current) => ({ ...current, enabled: nextEnabled }));
     if (!nextEnabled) {
       pause();
       return;
     }
     await play();
-  }, [pause, play]);
+  }, [pause, play, playing]);
 
   const setVolume = useCallback((volume) => {
     const safeVolume = Math.min(0.25, Math.max(0, Number(volume) || 0));
@@ -104,7 +132,9 @@ export function useBackgroundMusic({ narrationActive = false } = {}) {
 
     return () => {
       if (fadeRef.current) window.clearInterval(fadeRef.current);
+      if (stopRef.current) window.clearTimeout(stopRef.current);
       audio.pause();
+      audioContextRef.current?.close();
       audio.removeEventListener('canplay', onCanPlay);
       audio.removeEventListener('error', onError);
       audioRef.current = null;
